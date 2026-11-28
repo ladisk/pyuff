@@ -52,3 +52,29 @@ def test_write_full_dict_58b(tmp_path):
                        ('part', _58(binary=1, ord_data_type=5))):
         pyuff.UFF(tmp_path / (name + '.uff')).write_datasets(dset, 'add', force_double=False)
     assert open(tmp_path / 'full.uff', 'rb').read() == open(tmp_path / 'part.uff', 'rb').read()
+
+
+def test_prepare_validation_types():
+    # Scalar/array validation rejects bools, wrong numeric types and empty untyped lists
+    with pytest.raises(TypeError):
+        pyuff.prepare_58(rsp_node=True)
+    with pytest.raises(TypeError):
+        pyuff.prepare_58(rsp_node=1.5)
+    with pytest.raises(TypeError):
+        pyuff.prepare_58(abscissa_min=1)
+    with pytest.raises(ValueError):
+        pyuff.prepare_58(func_type=99)
+    with pytest.raises(TypeError):
+        pyuff.prepare_2412(element_nums=True)
+    with pytest.raises(TypeError):
+        pyuff.prepare_2412(nodes_nums=[])
+    with pytest.raises(TypeError):
+        pyuff.prepare_2412(nodes_nums=[1.0, 2.0])
+    with pytest.raises(TypeError):
+        pyuff.prepare_2414(x=[1, 2])
+    # Valid NumPy integer/float scalars and arrays pass without error
+    d = pyuff.prepare_2412(element_nums=np.int64(1), nodes_nums=[1, 2, 3, 4])
+    assert d['element_nums'] == 1
+    arr = np.array([1.0, 2.0])
+    d2 = pyuff.prepare_2411(node_nums=np.array([1, 2]), x=arr)
+    assert d2['x'] is arr

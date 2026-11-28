@@ -522,3 +522,55 @@ def test_write_58b_closes_the_file(tmp_path, abscissa_spacing):
     with open(path, 'rb') as fh:
         assert fh.read().endswith(b'    -1\n')
     assert len(pyuff.UFF(path).read_datasets()) == 2
+
+
+def test_read_58_header_only_long_header(tmp_path):
+    # A header exceeding 8 kB must still be read completely when header_only=True
+    long_id = 'X' * 9000
+    path = tmp_path / 'long_hdr.uff'
+    lines = [
+        '    -1',
+        '    58',
+        long_id,
+        'NONE', 'NONE', 'NONE', 'NONE',
+        '    4         0    0         0       NONE         1   3       NONE         1   3',
+        '         4         4         1  0.00000e+00  1.00000e+00  0.00000e+00',
+        *(['         0    0    0    0 NONE                 NONE                '] * 4),
+        '%20.11e' * 4 % (1.0, 2.0, 3.0, 4.0),
+        '    -1',
+    ]
+    path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    uff = pyuff.UFF(path)
+    hdr = uff.read_datasets(0, header_only=True)
+    full = uff.read_datasets(0)
+    assert hdr['id1'] == 'X' * 80
+    assert hdr['num_pts'] == 4
+    assert hdr['x'] is None and hdr['data'] is None
+    np.testing.assert_array_equal(full['data'], [1.0, 2.0, 3.0, 4.0])
+
+
+@pytest.mark.parametrize('binary', [0, 1])
+@pytest.mark.parametrize('spacing', [0, 1])
+@pytest.mark.parametrize('is_complex', [False, True])
+@pytest.mark.parametrize('force_double', [True, False])
+def test_write_read_58_all_cases_exact(tmp_path, binary, spacing, is_complex, force_double):
+    # Odd point count (5) exercises remainder handling across all 8 format cases
+    x = np.array([1.25, 1.75, 2.25, 2.75, 3.25]) if spacing else np.array([0.5, 1.5, 4.0, 9.0, 16.0])
+    y = np.array([0.0, -1.25, 2.5, -3.75, 5.0])
+    if is_complex:
+        y = y + 1j * np.array([1.0, -0.5, 0.25, -2.0, 3.5])
+    ord_type = (6 if is_complex else 4) if force_double else (5 if is_complex else 2)
+    dset = pyuff.prepare_58(
+        binary=binary, func_type=4, rsp_node=1, rsp_dir=3, ref_node=1, ref_dir=3,
+        ord_data_type=ord_type, abscissa_spacing=spacing,
+        abscissa_spec_data_type=18, ordinate_spec_data_type=12, orddenom_spec_data_type=13,
+        data=y, x=x,
+    )
+    path = tmp_path / 'case.uff'
+    pyuff.UFF(path).write_datasets(dset, mode='overwrite', force_double=force_double)
+    read = pyuff.UFF(path).read_datasets(0)
+    assert read['data'].flags.writeable
+    assert read['x'].flags.writeable
+    rtol = 1e-11 if force_double else 1e-5
+    np.testing.assert_allclose(read['x'], x, rtol=1e-5)
+    np.testing.assert_allclose(read['data'], y, rtol=rtol)

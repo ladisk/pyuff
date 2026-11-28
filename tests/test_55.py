@@ -337,6 +337,35 @@ def test_write_55_full_dict(tmp_path):
     assert pyuff.UFF(path).read_datasets(0)['n_data_per_node'] == 3
 
 
+def test_read_55_touching_negative_values(tmp_path):
+    # Single-precision negative values touching without spaces fall back to 13-char slicing
+    text = (_header_55(2, 2, 3)
+            + '         1\n-1.23456E-001-2.34567E-001-3.45678E-001\n'
+            + '         2\n-4.56789E-001-5.67890E-001-6.78901E-001\n'
+            + '    -1\n')
+    dset = pyuff.UFF(_write_text(tmp_path / 'touch.unv', text)).read_datasets(0)
+    np.testing.assert_array_equal(dset['node_nums'], [1, 2])
+    np.testing.assert_allclose(dset['r1'], [-0.123456, -0.456789])
+    np.testing.assert_allclose(dset['r2'], [-0.234567, -0.567890])
+    np.testing.assert_allclose(dset['r3'], [-0.345678, -0.678901])
+
+
+def test_read_55_sdynpy_count_mismatch_multiple_nodes(tmp_path):
+    # 3 nodes with 3 complex values (21 total numbers, divisible by 1+2=3) must still
+    # detect the record 6 NDV=1 mismatch and fall back to data_ch=2 (3 values per node)
+    body = ''.join(
+        '%10i\n' % node + '%13.5e' * 6 % (1. * node, 2. * node, 3. * node, 4. * node, 5. * node, 6. * node) + '\n'
+        for node in (1, 2, 3)
+    )
+    text = _header_55(2, 5, 1) + body + '    -1\n'
+    with pytest.warns(UserWarning, match='record 6 gives 1 values per node'):
+        dset = pyuff.UFF(_write_text(tmp_path / 'sdyn3.unv', text)).read_datasets(0)
+    assert dset['n_data_per_node'] == 3
+    np.testing.assert_array_equal(dset['node_nums'], [1, 2, 3])
+    np.testing.assert_array_equal(dset['r1'], [1 + 2j, 2 + 4j, 3 + 6j])
+    np.testing.assert_array_equal(dset['r3'], [5 + 6j, 10 + 12j, 15 + 18j])
+
+
 if __name__ == '__main__':
     test_read_write_read_given_data()
     test_write_read_55()
