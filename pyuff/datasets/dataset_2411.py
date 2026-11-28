@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _check_int, _check_float, _format_rows, _fromstring
 
 def get_structure_2411(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -31,19 +31,13 @@ Records 1 and 2 are repeated for each node in the model.
 
 def _write2411(fh, dset):
     try:
-        dict = {}
-
-        dset = _opt_fields(dset, dict)
         fh.write('%6i\n%6i%74s\n' % (-1, 2411, ' '))
-        
-        for node,node_id in enumerate(dset['node_nums']):
-            fh.write('%10i%10i%10i%10i\n' % (int(node_id), dset['def_cs'][node], dset['disp_cs'][node],
-                                            dset['color'][node]))
-
-            fh.write('%25.16e%25.16e%25.16e\n' % (dset['x'][node], dset['y'][node], dset['z'][node]))
-
+        fh.write(_format_rows(
+            '%10i%10i%10i%10i\n%25.16e%25.16e%25.16e\n',
+            dset['node_nums'], dset['def_cs'], dset['disp_cs'], dset['color'],
+            dset['x'], dset['y'], dset['z'],
+        ))
         fh.write('%6i\n' % -1)
-
     except:
         raise Exception('Error writing data-set #2411')
 
@@ -53,11 +47,11 @@ def _extract2411(dataset_data):
     dset = {'type': 2411}
     try:
         # Body
-        split_data = dataset_data.splitlines(True)  # Keep the line breaks!
-        split_data = ''.join(split_data[2:])  # ..as they are again needed
-        split_data = split_data.split()
-        # replace to support D or d notation as an exponential notation (typically form Unigraphics IDEAS)
-        values = np.asarray([float(str.replace("D", "E").replace("d", "E")) for str in split_data], 'd')
+        body = ' '.join(dataset_data.splitlines()[2:])
+        # replace to support D or d notation as an exponential notation (typically from Unigraphics IDEAS)
+        if 'D' in body or 'd' in body:
+            body = body.replace('D', 'E').replace('d', 'E')
+        values = _fromstring(body)
         dset['node_nums'] = values[::7].copy()
         dset['def_cs'] = values[1::7].copy()
         dset['disp_cs'] = values[2::7].copy()
@@ -153,20 +147,13 @@ def prepare_2411(
     #>>>     uffwrite.write_datasets(dataset, mode='add')
     #>>> dataset
 
-    if np.array(node_nums).dtype != int and node_nums != None:
-        raise TypeError('node_nums must be integer')
-    if np.array(def_cs).dtype != int and def_cs != None:
-        raise TypeError('def_cs must be integer')
-    if np.array(disp_cs).dtype != int and disp_cs != None:
-        raise TypeError('disp_cs must be integer')
-    if np.array(color).dtype != int and color != None:
-        raise TypeError('color must be integer')
-    if np.array(x).dtype != float and x != None:
-        raise TypeError('x must be float')
-    if np.array(y).dtype != float and y != None:
-        raise TypeError('y must be float')
-    if np.array(z).dtype != float and z != None:
-        raise TypeError('z must be float')
+    _check_int(node_nums, 'node_nums')
+    _check_int(def_cs, 'def_cs')
+    _check_int(disp_cs, 'disp_cs')
+    _check_int(color, 'color')
+    _check_float(x, 'x')
+    _check_float(y, 'y')
+    _check_float(z, 'z')
 
     dataset={
         'type': 2411,

@@ -1,7 +1,8 @@
+import itertools
 import numpy as np
 import math as math
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _check_int, _check_float, _format_rows, _fromstring
 
 def get_structure_2414(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -608,27 +609,28 @@ def _write2414(fh, dset):
                                             dset['imaginary_part_of_modal_A_or_modal_mass'],
                                             dset['real_part_of_modal_B_or_modal_mass'], 
                                             dset['imaginary_part_of_modal_B_or_modal_mass']))                            
-            for index in range(dset['node_nums'].shape[0]):
-                fh.write('%10i\n' % (int(dset['node_nums'][index])))
-                if dset['number_of_data_values_for_the_data_component'] == 3 : 
-                    fh.write('%13.5e%13.5e%13.5e%13.5e%13.5e%13.5e\n' % (
-                                                np.real(dset['x'][index]),
-                                                np.imag(dset['x'][index]),
-                                                np.real(dset['y'][index]),
-                                                np.imag(dset['y'][index]),
-                                                np.real(dset['z'][index]),
-                                                np.imag(dset['z'][index])))
-                elif dset['number_of_data_values_for_the_data_component'] == 2 : 
-                    fh.write('%13.5e%13.5e%13.5e%13.5e\n' % (
-                                                np.real(dset['x'][index]),
-                                                np.imag(dset['x'][index]),
-                                                np.real(dset['y'][index]),
-                                                np.imag(dset['y'][index]),))
-                elif dset['number_of_data_values_for_the_data_component'] == 1 : 
-                    fh.write('%13.5e%13.5e\n' % (
-                                                np.real(dset['x'][index]),
-                                                np.imag(dset['x'][index]),))
-                
+            n_comp = dset['number_of_data_values_for_the_data_component']
+            if n_comp == 3:
+                x = np.asarray(dset['x'])
+                y = np.asarray(dset['y'])
+                z = np.asarray(dset['z'])
+                fh.write(_format_rows(
+                    '%10i\n%13.5e%13.5e%13.5e%13.5e%13.5e%13.5e\n',
+                    dset['node_nums'], x.real, x.imag, y.real, y.imag, z.real, z.imag))
+            elif n_comp == 2:
+                x = np.asarray(dset['x'])
+                y = np.asarray(dset['y'])
+                fh.write(_format_rows(
+                    '%10i\n%13.5e%13.5e%13.5e%13.5e\n',
+                    dset['node_nums'], x.real, x.imag, y.real, y.imag))
+            elif n_comp == 1:
+                x = np.asarray(dset['x'])
+                fh.write(_format_rows(
+                    '%10i\n%13.5e%13.5e\n',
+                    dset['node_nums'], x.real, x.imag))
+            else:
+                fh.write(_format_rows('%10i\n', dset['node_nums']))
+
             fh.write('%6i\n' % (-1))
         # Dictionairy keys have a general name.
         # The meaning of these records and fields depends on the software which writes/reads these.
@@ -669,30 +671,63 @@ def _write2414(fh, dset):
             # The data and structure of Record 14 and 15 depend on the 'dataset_location'
             if dset['dataset_location'] == 1:
                 # the number of values may differ from node to node
-                lines = ['%10i\n' % node + '%13.5e' * len(values) % tuple(values) + '\n'
-                         for node, values in zip(dset['node_nums'], dset['data_at_node'])]
-                fh.write(''.join(lines))
+                data_at_node = dset['data_at_node']
+                node_nums = np.asarray(dset['node_nums']).tolist()
+                uniform = (
+                    (isinstance(data_at_node, np.ndarray) and data_at_node.ndim == 2 and len(data_at_node) > 0)
+                    or (len(data_at_node) > 0 and all(len(v) == len(data_at_node[0]) for v in data_at_node))
+                )
+                if uniform:
+                    k = len(data_at_node[0])
+                    rows = np.asarray(data_at_node).tolist()
+                    n = min(len(node_nums), len(rows))
+                    fmt = '%10i\n' + '%13.5e' * k + '\n'
+                    fh.write((fmt * n) % tuple(itertools.chain.from_iterable(
+                        (node, *row) for node, row in zip(node_nums[:n], rows[:n]))))
+                else:
+                    lines = ['%10i\n' % node + '%13.5e' * len(values) % tuple(values) + '\n'
+                             for node, values in zip(node_nums, data_at_node)]
+                    fh.write(''.join(lines))
                 fh.write('%6i\n' % (-1))
 
             elif dset['dataset_location'] == 2:
-                for index in range(dset['element_nums'].shape[0]):
-                    # get NDVAL from the datalength instead of the dictionary entry
-                    fh.write('%10i%10i\n' % (dset['element_nums'][index], len(dset['data_at_element'][index])))
-                    for field in dset['data_at_element'][index]:
-                        # number of values in record15 unknown, so loop
-                        fh.write('%13.5e' % (field))
-                    fh.write('\n')
+                data_at_element = dset['data_at_element']
+                elem_nums = np.asarray(dset['element_nums']).tolist()
+                uniform = (
+                    (isinstance(data_at_element, np.ndarray) and data_at_element.ndim == 2 and len(data_at_element) > 0)
+                    or (len(data_at_element) > 0 and all(len(v) == len(data_at_element[0]) for v in data_at_element))
+                )
+                if uniform:
+                    k = len(data_at_element[0])
+                    rows = np.asarray(data_at_element).tolist()
+                    n = min(len(elem_nums), len(rows))
+                    fmt = '%10i%10i\n' + '%13.5e' * k + '\n'
+                    fh.write((fmt * n) % tuple(itertools.chain.from_iterable(
+                        (elem_num, k, *row) for elem_num, row in zip(elem_nums[:n], rows[:n]))))
+                else:
+                    lines = ['%10i%10i\n' % (elem_num, len(values)) + '%13.5e' * len(values) % tuple(values) + '\n'
+                             for elem_num, values in zip(elem_nums, data_at_element)]
+                    fh.write(''.join(lines))
                 fh.write('%6i\n' % (-1))
 
             elif dset['dataset_location'] == 3:
-                for index in range(dset['element_nums'].shape[0]):
-                    fh.write('%10i%10i%10i%10i\n' % (dset['element_nums'][index], dset['IEXP'][index],
-                                                    dset['number_of_nodes'][index], dset['number_of_values_per_node'][index]))
-                    for line in dset['data_at_nodes_on_element'][index]:
-                        # each line is an np.ndarray with unknown number of elements, so loop
-                        for item in line:
-                            fh.write('%13.5e' % (item))
-                        fh.write('\n')
+                fmts = {}
+                lines = []
+                for elem_num, iexp, n_nodes, n_vals, rec15 in zip(
+                    np.asarray(dset['element_nums']).tolist(),
+                    np.asarray(dset['IEXP']).tolist(),
+                    np.asarray(dset['number_of_nodes']).tolist(),
+                    np.asarray(dset['number_of_values_per_node']).tolist(),
+                    dset['data_at_nodes_on_element'],
+                ):
+                    lines.append('%10i%10i%10i%10i\n' % (elem_num, iexp, n_nodes, n_vals))
+                    for line in rec15:
+                        k = len(line)
+                        fmt = fmts.get(k)
+                        if fmt is None:
+                            fmt = fmts[k] = '%13.5e' * k + '\n'
+                        lines.append(fmt % tuple(line))
+                fh.write(''.join(lines))
                 fh.write('%6i\n' % (-1))
 
             elif dset['dataset_location'] == 5:
@@ -711,8 +746,9 @@ def _extract2414(dataset_data):
     # Read data
     try:
         # Processing named records and fields
-        binary = False
-        split_header = dataset_data.splitlines(True)[:15]  # Keep the line breaks!
+        all_lines = dataset_data.splitlines()
+        split_header = all_lines[:15]
+        body_lines = all_lines[15:]
         dset.update(_parse_header_line(split_header[2], 1, [80], [2], ['analysis_dataset_label'])) #Loadcase number
         dset.update(_parse_header_line(split_header[3], 1, [80], [1], ['analysis_dataset_name'])) # usually with the frequency
         dset.update(_parse_header_line(split_header[4], 1, [80], [2], ['dataset_location']))
@@ -744,22 +780,20 @@ def _extract2414(dataset_data):
                                                 'real_part_of_modal_A_or_modal_mass', 'imaginary_part_of_modal_A_or_modal_mass', 
                                                 'real_part_of_modal_B_or_modal_mass', 'imaginary_part_of_modal_B_or_modal_mass']))
 
-            split_data = ''.join(dataset_data.splitlines(True)[15:])
-            split_data = split_data.split()
             # generic reading method
             n_skip = dset['number_of_data_values_for_the_data_component'] * 2 + 1 # x2 real/imag
-            
-            if dset['data_type'] == 5 :
-                values = np.asarray([float(str) for str in split_data], 'd')
-                dset['node_nums'] = np.array(values[::n_skip].copy(), dtype=int)
-                
-                dset['x'] = values[1::n_skip].copy()+values[2::n_skip].copy()*1j
-                
-                if dset['number_of_data_values_for_the_data_component'] >= 2 :
-                    dset['y'] = values[3::n_skip].copy()+values[4::n_skip].copy()*1j
-                
-                if dset['number_of_data_values_for_the_data_component'] >= 3 :
-                    dset['z'] = values[5::n_skip].copy()+values[6::n_skip].copy()*1j   
+
+            if dset['data_type'] == 5:
+                values = _fromstring(' '.join(body_lines))
+                dset['node_nums'] = values[::n_skip].astype(int)
+
+                dset['x'] = values[1::n_skip] + values[2::n_skip] * 1j
+
+                if dset['number_of_data_values_for_the_data_component'] >= 2:
+                    dset['y'] = values[3::n_skip] + values[4::n_skip] * 1j
+
+                if dset['number_of_data_values_for_the_data_component'] >= 3:
+                    dset['z'] = values[5::n_skip] + values[6::n_skip] * 1j
 
         # Processing unnamed records and fields
         # Dictionairy keys have a general name.
@@ -782,59 +816,87 @@ def _extract2414(dataset_data):
                                             'record13_field5', 'record13_field6']))
             
             # The data and structure of Record 14 and 15 depend on the 'dataset_location'
-            split_data = ''.join(dataset_data.splitlines(True)[15:])
-            split_data = split_data.splitlines()
+            split_data = body_lines
             if dset['dataset_location'] == 1:
                 # Data at nodes
-                # record 15 not always same number of fields, so a list of ndarray
-                record15 = [np.array(line.split(), float) for line in split_data[1::2]]
-                dset['node_nums'] = np.array([line.split()[0] for line in split_data[0::2]], dtype=int)
-                dset['data_at_node'] = record15
+                node_lines = split_data[0::2]
+                data_lines = split_data[1::2]
+                try:
+                    node_nums = _fromstring(' '.join(node_lines), dtype=int)
+                except ValueError:
+                    node_nums = None
+                if node_nums is None or len(node_nums) != len(node_lines):
+                    node_nums = np.array([int(line.split()[0]) for line in node_lines], dtype=int)
+                dset['node_nums'] = node_nums
+                # Fast path: each decimal float has at most one exponent ('e'/'E'), so if every
+                # line has k exponents and there are n*k floats in total, every line has k floats.
+                parsed = None
+                if data_lines:
+                    first = data_lines[0]
+                    exp = 'e' if 'e' in first else ('E' if 'E' in first else '')
+                    k = first.count(exp) if exp else 0
+                    if k > 0 and all(line.count(exp) == k for line in data_lines):
+                        try:
+                            values = _fromstring(' '.join(data_lines))
+                        except ValueError:
+                            values = None
+                        if values is not None and values.size == len(data_lines) * k:
+                            parsed = list(values.reshape(len(data_lines), k))
+                if parsed is None:
+                    # record 15 not always same number of fields, so a list of ndarray
+                    parsed = [np.array(line.split(), float) for line in data_lines]
+                dset['data_at_node'] = parsed
 
             elif dset['dataset_location'] == 2:
                 # Data on elements
-                record14 = np.asarray([str.split() for str in split_data[0::2]], 'U')
-                ## record 15 not always same number of fields, so a list of ndarray
-                record15 = [np.array([float(elem) for elem in item.split()], float) for item in split_data[1::2]]
-                dset['element_nums'] = np.array(record14[:,0].copy(), dtype=int)
-                dset['NDVAL'] = np.array(record14[:,1].copy(), dtype=int)
-                dset['data_at_element'] = record15
+                if split_data:
+                    record14 = _fromstring(' '.join(split_data[0::2]), dtype=int).reshape(-1, 2)
+                    dset['element_nums'] = record14[:, 0].copy()
+                    dset['NDVAL'] = record14[:, 1].copy()
+                    # record 15 not always same number of fields, so a list of ndarray
+                    dset['data_at_element'] = [_fromstring(item) for item in split_data[1::2]]
+                else:
+                    dset['element_nums'] = np.array([], dtype=int)
+                    dset['NDVAL'] = np.array([], dtype=int)
+                    dset['data_at_element'] = []
 
             elif dset['dataset_location'] == 3:
                 # Data at nodes on elements
                 # This one is special, as record15 can be repeated multiple times
                 # if data is present for all nodes (IEXP=1)
                 # therefore we need to loop
-                dset['element_nums'] = []
-                dset['IEXP'] = []
-                dset['number_of_nodes'] = []
-                dset['number_of_values_per_node'] = []
-                dset['data_at_nodes_on_element'] = []
+                element_nums = []
+                iexps = []
+                num_nodes_list = []
+                num_vals_list = []
+                data_list = []
                 lineIndex = 0
-                while lineIndex < len(split_data):
-                    dset['element_nums'].append(int(split_data[lineIndex].split()[0]))
-                    iEXP = int(split_data[lineIndex].split()[1])
-                    dset['IEXP'].append(iEXP)
-                    numberOfNodes = int(split_data[lineIndex].split()[2])
-                    dset['number_of_nodes'].append(numberOfNodes)
-                    numberOfValuesPerNode = int(split_data[lineIndex].split()[3])
-                    dset['number_of_values_per_node'].append(numberOfValuesPerNode)
+                n_lines = len(split_data)
+                while lineIndex < n_lines:
+                    parts = split_data[lineIndex].split()
+                    element_nums.append(int(parts[0]))
+                    iEXP = int(parts[1])
+                    iexps.append(iEXP)
+                    numberOfNodes = int(parts[2])
+                    num_nodes_list.append(numberOfNodes)
+                    numberOfValuesPerNode = int(parts[3])
+                    num_vals_list.append(numberOfValuesPerNode)
                     # if IEXP = 2, only one line for all nodes. Thus floor division + 1
-                    numberOfLinesInRecord15 = 0
                     if iEXP == 1:
                         numberOfLinesInRecord15 = numberOfNodes * math.ceil(numberOfValuesPerNode / 6)
                     else:
                         numberOfLinesInRecord15 = math.ceil(numberOfValuesPerNode / 6)
                     # a list of numpy array, since the number of lines is not fixed.
-                    dset['data_at_nodes_on_element'].append([np.array([float(elem) for elem in item.split()], float) for item in split_data[lineIndex + 1:lineIndex + 1 + numberOfLinesInRecord15]])
-
-                    lineIndex = lineIndex + 1 + numberOfLinesInRecord15
+                    end_idx = lineIndex + 1 + numberOfLinesInRecord15
+                    data_list.append([_fromstring(item) for item in split_data[lineIndex + 1:end_idx]])
+                    lineIndex = end_idx
 
                 # make the lists into array, for easier handling the results.
-                dset['element_nums'] = np.array(dset['element_nums'], int)
-                dset['IEXP'] = np.array(dset['IEXP'], int)
-                dset['number_of_nodes'] = np.array(dset['number_of_nodes'], int)
-                dset['number_of_values_per_node'] = np.array(dset['number_of_values_per_node'], int)
+                dset['element_nums'] = np.array(element_nums, int)
+                dset['IEXP'] = np.array(iexps, int)
+                dset['number_of_nodes'] = np.array(num_nodes_list, int)
+                dset['number_of_values_per_node'] = np.array(num_vals_list, int)
+                dset['data_at_nodes_on_element'] = data_list
 
             elif dset['dataset_location'] == 5:
                 print('Dataset location 5 has not been implemented yet for reading dataset 2414.')
@@ -1108,22 +1170,21 @@ def prepare_2414(
     ...     z=np.array([4.3e-10 + 2.5e-10j, 4.7e-10 + 1.7e-10j, 4.9e-10 + 8.7e-11j]))
     >>> pyuff.UFF('displacement.uff').write_datasets(displacement, mode='overwrite')
     """
-    if np.array(analysis_dataset_label).dtype != int and analysis_dataset_label != None:
-        raise TypeError('analysis_dataset_label must be integer')
-    if type(analysis_dataset_name) != str and analysis_dataset_name != None:
-         raise TypeError('analysis_dataset_name must be string')
+    _check_int(analysis_dataset_label, 'analysis_dataset_label')
+    if analysis_dataset_name is not None and type(analysis_dataset_name) is not str:
+        raise TypeError('analysis_dataset_name must be string')
     if dataset_location not in (1, 2, 3, 5, None):
         raise ValueError('dataset_location can be: 1, 2, 3, 5')
-    if type(id1) != str and id1 != None:
-         raise TypeError('id1 must be string')
-    if type(id2) != str and id2 != None:
-         raise TypeError('id2 must be string')
-    if type(id3) != str and id3 != None:
-         raise TypeError('id3 must be string')
-    if type(id4) != str and id4 != None:
-         raise TypeError('id4 must be string')    
-    if type(id5) != str and id5 != None:
-         raise TypeError('id5 must be string')
+    if id1 is not None and type(id1) is not str:
+        raise TypeError('id1 must be string')
+    if id2 is not None and type(id2) is not str:
+        raise TypeError('id2 must be string')
+    if id3 is not None and type(id3) is not str:
+        raise TypeError('id3 must be string')
+    if id4 is not None and type(id4) is not str:
+        raise TypeError('id4 must be string')
+    if id5 is not None and type(id5) is not str:
+        raise TypeError('id5 must be string')
 
     if model_type not in (0, 1, 2, 3, None):
         raise ValueError('model_type can be: 0, 1, 2, 3')
@@ -1131,69 +1192,41 @@ def prepare_2414(
         raise ValueError('analysis_type can be: 0, 1, 2, 3, 4, 6, 7, 9')
     if data_characteristic not in (0, 1, 2, 3, 4, 6, None):
         raise ValueError('data_characteristic can be: 0, 1, 2, 3, 4, 6')
-    if type(result_type) != int and result_type != None:
+    if result_type is not None and type(result_type) is not int:
         raise TypeError('result type must be integer')
     if data_type not in (1, 2, 4, 5, 6, None):
         raise ValueError('data_characteristic can be: 1, 2, 4, 5, 6')
-    if np.array(number_of_data_values_for_the_data_component).dtype != int and number_of_data_values_for_the_data_component != None:
-        raise TypeError('number_of_data_values_for_the_data_component type must be integer')
-    if np.array(design_set_id).dtype != int and design_set_id != None:
-        raise TypeError('design_set_id must be integer')
-    if np.array(iteration_number).dtype != int and iteration_number != None:
-        raise TypeError('iteration_number must be integer')
-    if np.array(solution_set_id).dtype != int and solution_set_id != None:
-        raise TypeError('solution_set_id must be integer')
-    if np.array(boundary_condition).dtype != int and boundary_condition != None:
-        raise TypeError('boundary_condition must be integer')
-    if np.array(load_set).dtype != int and load_set != None:
-        raise TypeError('load_set must be integer')
-    if np.array(mode_number).dtype != int and mode_number != None:
-        raise TypeError('mode_number must be integer')
-    if np.array(time_step_number).dtype != int and time_step_number != None:
-        raise TypeError('time_step_number must be integer')
-    if np.array(frequency_number).dtype != int and frequency_number != None:
-        raise TypeError('frequency_number must be integer')
-    
-    if np.array(creation_option).dtype != int and creation_option != None:
-        raise TypeError('creation_option must be integer')
-    if np.array(number_retained).dtype != int and number_retained != None:
-        raise TypeError('number_retained must be integer')
-    
-    if np.array(time).dtype != float and time != None:
-        raise TypeError('time must be float')
-    if np.array(frequency).dtype != float and frequency != None:
-        raise TypeError('frequency must be float')
-    if np.array(eigenvalue).dtype != float and eigenvalue != None:
-        raise TypeError('eigenvalue must be float')
-    if np.array(modal_mass).dtype != float and modal_mass != None:
-        raise TypeError('modal_mass must be float')
-    if np.array(viscous_damping).dtype != float and viscous_damping != None:
-        raise TypeError('viscous_damping must be float')
-    if np.array(hysteretic_damping).dtype != float and hysteretic_damping != None:
-        raise TypeError('hysteretic_damping must be float')
-    if np.array(real_part_eigenvalue).dtype != float and real_part_eigenvalue != None:
-        raise TypeError('real_part_eigenvalue must be float')
-    if np.array(imaginary_part_eigenvalue).dtype != float and imaginary_part_eigenvalue != None:
-        raise TypeError('imaginary_part_eigenvalue must be float')
-    if np.array(real_part_of_modal_A_or_modal_mass).dtype != float and real_part_of_modal_A_or_modal_mass != None:
-        raise TypeError('real_part_of_modal_A_or_modal_mass must be float')
-    if np.array(imaginary_part_of_modal_A_or_modal_mass).dtype != float and imaginary_part_of_modal_A_or_modal_mass != None:
-        raise TypeError('imaginary_part_of_modal_A_or_modal_mass must be float')
-    if np.array(real_part_of_modal_B_or_modal_mass).dtype != float and real_part_of_modal_B_or_modal_mass != None:
-        raise TypeError('real_part_of_modal_B_or_modal_mass must be float')
-    if np.array(imaginary_part_of_modal_B_or_modal_mass).dtype != float and imaginary_part_of_modal_B_or_modal_mass != None:
-        raise TypeError('imaginary_part_of_modal_B_or_modal_mass must be float')
-    
-    if np.array(node_nums).dtype != int and node_nums != None:
-        raise TypeError('node_nums must be integer')
-    if np.array(d).dtype != float and d != None:
-        raise TypeError('d must be float')
-    if np.array(x).dtype != float and np.array(x).dtype != complex and x != None:
-        raise TypeError('x must be float')
-    if np.array(y).dtype != float and np.array(y).dtype != complex and y != None:
-        raise TypeError('y must be float')
-    if np.array(z).dtype != float and np.array(z).dtype != complex and z != None:
-        raise TypeError('z must be float')
+    _check_int(number_of_data_values_for_the_data_component, 'number_of_data_values_for_the_data_component')
+    _check_int(design_set_id, 'design_set_id')
+    _check_int(iteration_number, 'iteration_number')
+    _check_int(solution_set_id, 'solution_set_id')
+    _check_int(boundary_condition, 'boundary_condition')
+    _check_int(load_set, 'load_set')
+    _check_int(mode_number, 'mode_number')
+    _check_int(time_step_number, 'time_step_number')
+    _check_int(frequency_number, 'frequency_number')
+
+    _check_int(creation_option, 'creation_option')
+    _check_int(number_retained, 'number_retained')
+
+    _check_float(time, 'time')
+    _check_float(frequency, 'frequency')
+    _check_float(eigenvalue, 'eigenvalue')
+    _check_float(modal_mass, 'modal_mass')
+    _check_float(viscous_damping, 'viscous_damping')
+    _check_float(hysteretic_damping, 'hysteretic_damping')
+    _check_float(real_part_eigenvalue, 'real_part_eigenvalue')
+    _check_float(imaginary_part_eigenvalue, 'imaginary_part_eigenvalue')
+    _check_float(real_part_of_modal_A_or_modal_mass, 'real_part_of_modal_A_or_modal_mass')
+    _check_float(imaginary_part_of_modal_A_or_modal_mass, 'imaginary_part_of_modal_A_or_modal_mass')
+    _check_float(real_part_of_modal_B_or_modal_mass, 'real_part_of_modal_B_or_modal_mass')
+    _check_float(imaginary_part_of_modal_B_or_modal_mass, 'imaginary_part_of_modal_B_or_modal_mass')
+
+    _check_int(node_nums, 'node_nums')
+    _check_float(d, 'd')
+    for name, val in (('x', x), ('y', y), ('z', z)):
+        if val is not None and np.asarray(val).dtype not in (float, complex):
+            raise TypeError('%s must be float' % name)
 
     dataset={
         'type': 2414,

@@ -1,7 +1,7 @@
 import numpy as np
 import os
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _check_int, _fromstring
 
 def get_structure_82(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -59,8 +59,12 @@ def _write82(fh, dset):
         fh.write('%10i%10i%10i\n' % (dset['trace_num'], n_nodes, dset['color']))
         fh.write('%-80s\n' % _fit_string(dset['id'], 80, 'id', 82))
         # 8 nodes per line; exactly the n_nodes of record 1 are written
-        for i in range(0, n_nodes, 8):
-            fh.write(''.join(['%10i' % node for node in nodes[i:min(i + 8, n_nodes)]]) + '\n')
+        nodes_list = nodes[:n_nodes].tolist()
+        n8, rem = divmod(n_nodes, 8)
+        if n8:
+            fh.write((n8 * ('%10i' * 8 + '\n')) % tuple(nodes_list[:8 * n8]))
+        if rem:
+            fh.write(('%10i' * rem + '\n') % tuple(nodes_list[8 * n8:]))
         fh.write('%6i\n' % -1)
     except KeyError as msg:
         raise Exception('The required key \'' + msg.args[0] + '\' not present when writing data-set #82')
@@ -72,13 +76,11 @@ def _extract82(dataset_data):
     """Extract line data - data-set 82."""
     dset = {'type': 82}
     try:
-        split_data = dataset_data.splitlines(True)
+        split_data = dataset_data.splitlines()
         dset.update(
             _parse_header_line(split_data[2], 3, [10, 10, 10], [2, 2, 2], ['trace_num', 'n_nodes', 'color']))
         dset.update(_parse_header_line(split_data[3], 1, [80], [1], ['id']))
-        split_data = ''.join(split_data[4:])
-        split_data = split_data.split()
-        dset['nodes'] = np.asarray([float(str) for str in split_data])
+        dset['nodes'] = _fromstring(' '.join(split_data[4:]))
         # zeros after the n_nodes of record 1 only fill the last line (files of other
         # programs); they are not nodes. Other values after n_nodes are kept.
         n_nodes = dset['n_nodes']
@@ -145,16 +147,12 @@ def prepare_82(
     >>> pyuff.UFF('trace_lines.uff').write_datasets(line, mode='overwrite')
     """
 
-    if np.array(trace_num).dtype != int and trace_num != None:
-        raise TypeError('trace_num must be integer')
-    if np.array(n_nodes).dtype != int and n_nodes != None:
-        raise TypeError('n_nodes must be integer')
-    if np.array(color).dtype != int and color != None:
-        raise TypeError('color must be integer')
-    if type(id) != str and id != None:
-        raise TypeError(('id must be string'))
-    if np.array(nodes).dtype != int and nodes != None:
-        raise TypeError('nodes must be integers')
+    _check_int(trace_num, 'trace_num')
+    _check_int(n_nodes, 'n_nodes')
+    _check_int(color, 'color')
+    if id is not None and type(id) is not str:
+        raise TypeError('id must be string')
+    _check_int(nodes, 'nodes')
     
 
     dataset={

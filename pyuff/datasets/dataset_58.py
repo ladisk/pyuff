@@ -2,7 +2,7 @@ import numpy as np
 import sys
 import os
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _check_int, _check_float, _fromstring
 
 def get_structure_58(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -823,6 +823,50 @@ that takes on a binary format in the future.
     else:
         print(out)   
 
+_DEFAULT_58_FIELDS = {
+    'units_description': '',
+    'id1': 'NONE',
+    'id2': 'NONE',
+    'id3': 'NONE',
+    'id4': 'NONE',
+    'id5': 'NONE',
+    'func_id': 0,
+    'ver_num': 0,
+    'binary': 0,
+    'load_case_id': 0,
+    'rsp_ent_name': 'NONE',
+    'ref_ent_name': 'NONE',
+    'abscissa_axis_lab': 'NONE',
+    'abscissa_axis_units_lab': 'NONE',
+    'abscissa_len_unit_exp': 0,
+    'abscissa_force_unit_exp': 0,
+    'abscissa_temp_unit_exp': 0,
+    'ordinate_len_unit_exp': 0,
+    'ordinate_force_unit_exp': 0,
+    'ordinate_temp_unit_exp': 0,
+    'ordinate_axis_lab': 'NONE',
+    'ordinate_axis_units_lab': 'NONE',
+    'orddenom_len_unit_exp': 0,
+    'orddenom_force_unit_exp': 0,
+    'orddenom_temp_unit_exp': 0,
+    'orddenom_axis_lab': 'NONE',
+    'orddenom_axis_units_lab': 'NONE',
+    'z_axis_len_unit_exp': 0,
+    'z_axis_force_unit_exp': 0,
+    'z_axis_temp_unit_exp': 0,
+    'z_axis_axis_lab': 'NONE',
+    'z_axis_axis_units_lab': 'NONE',
+    'z_axis_value': 0,
+    'spec_data_type': 0,
+    'abscissa_spec_data_type': 0,
+    'ordinate_spec_data_type': 0,
+    'orddenom_spec_data_type': 0,
+    'z_axis_spec_data_type': 0,
+    'version_num': 0,
+    'abscissa_spacing': 0,
+}
+
+
 def _write58(fh, dset, mode='add', force_double=True):
     """Writes function at nodal DOF - data-set 58 - to an open file fh."""
     try:
@@ -831,47 +875,7 @@ def _write58(fh, dset, mode='add', force_double=True):
             raise ValueError('Unsupported function type')
         # handle optional fields - only those that are not calculated
         # automatically
-        dict = {'units_description': '',
-                'id1': 'NONE',
-                'id2': 'NONE',
-                'id3': 'NONE',
-                'id4': 'NONE',
-                'id5': 'NONE',
-                'func_id': 0,
-                'ver_num': 0,
-                'binary': 0,
-                'load_case_id': 0,
-                'rsp_ent_name': 'NONE',
-                'ref_ent_name': 'NONE',
-                'abscissa_axis_lab': 'NONE',
-                'abscissa_axis_units_lab': 'NONE',
-                'abscissa_len_unit_exp': 0,
-                'abscissa_force_unit_exp': 0,
-                'abscissa_temp_unit_exp': 0,
-                'ordinate_len_unit_exp': 0,
-                'ordinate_force_unit_exp': 0,
-                'ordinate_temp_unit_exp': 0,
-                'ordinate_axis_lab': 'NONE',
-                'ordinate_axis_units_lab': 'NONE',
-                'orddenom_len_unit_exp': 0,
-                'orddenom_force_unit_exp': 0,
-                'orddenom_temp_unit_exp': 0,
-                'orddenom_axis_lab': 'NONE',
-                'orddenom_axis_units_lab': 'NONE',
-                'z_axis_len_unit_exp': 0,
-                'z_axis_force_unit_exp': 0,
-                'z_axis_temp_unit_exp': 0,
-                'z_axis_axis_lab': 'NONE',
-                'z_axis_axis_units_lab': 'NONE',
-                'z_axis_value': 0,
-                'spec_data_type': 0,
-                'abscissa_spec_data_type': 0,
-                'ordinate_spec_data_type': 0,
-                'orddenom_spec_data_type': 0,
-                'z_axis_spec_data_type': 0,
-                'version_num': 0,
-                'abscissa_spacing': 0}
-        dset = _opt_fields(dset, dict)
+        dset = _opt_fields(dset, _DEFAULT_58_FIELDS)
 
         # Write strings to the file - always in double precision 
         # => ord_data_type = 2 (single) and 4 (double) for real data 
@@ -958,83 +962,128 @@ def _write58(fh, dset, mode='add', force_double=True):
                                                     dset['z_axis_temp_unit_exp'],
                                                     _fit_string(dset['z_axis_axis_lab'], 20, 'z_axis_axis_lab', 58),
                                                     _fit_string(dset['z_axis_axis_units_lab'], 20, 'z_axis_axis_units_lab', 58)))
-        if is_r:
-            if is_even:
-                data = dset['data'].copy()
-            else:
-                data = np.zeros(2 * num_pts, 'd')
-                data[0:-1:2] = dset['x']
-                data[1::2] = dset['data']
-        else:
-            if is_even:
-                data = np.zeros(2 * num_pts, 'd')
-                data[0:-1:2] = dset['data'].real
-                data[1::2] = dset['data'].imag
-            else:
-                data = np.zeros(3 * num_pts, 'd')
-                data[0:-2:3] = dset['x']
-                data[1:-1:3] = dset['data'].real
-                data[2::3] = dset['data'].imag
         if dset['binary']:
             # the binary data follow the text header in the same file
             fh.flush()
             # write data in the precision given by the ordinate data type
-            if is_double:
-                value_format = 'd'
-            else:
-                value_format = 'f'
-            if bo == 1:
-                byte_order = '<'
-            else:
-                byte_order = '>'
+            value_format = 'd' if is_double else 'f'
+            byte_order = '<' if bo == 1 else '>'
             if is_even:
-                fh.buffer.write(data.astype(byte_order + value_format).tobytes())
+                if is_r:
+                    fh.buffer.write(np.ascontiguousarray(dset['data'], dtype=byte_order + value_format).tobytes())
+                else:
+                    c_format = 'c16' if is_double else 'c8'
+                    fh.buffer.write(np.ascontiguousarray(dset['data'], dtype=byte_order + c_format).tobytes())
             else:
                 # uneven spacing: the abscissa is always real single precision
-                rows = np.zeros(num_pts, [('x', byte_order + 'f'),
+                rows = np.empty(num_pts, [('x', byte_order + 'f'),
                                           ('y', byte_order + value_format, (n_ord_values,))])
                 rows['x'] = dset['x']
-                rows['y'] = data.reshape(num_pts, -1)[:, 1:]
+                if is_r:
+                    rows['y'][:, 0] = dset['data']
+                else:
+                    rows['y'][:, 0] = dset['data'].real
+                    rows['y'][:, 1] = dset['data'].imag
                 fh.buffer.write(rows.tobytes())
         else:
+            if is_r:
+                if is_even:
+                    data = np.asarray(dset['data'], dtype='d')
+                else:
+                    data = np.empty(2 * num_pts, 'd')
+                    data[0::2] = dset['x']
+                    data[1::2] = dset['data']
+            else:
+                if is_even:
+                    data = np.ascontiguousarray(dset['data'], dtype=np.complex128).view(np.float64)
+                else:
+                    data = np.empty(3 * num_pts, 'd')
+                    data[0::3] = dset['x']
+                    data[1::3] = dset['data'].real
+                    data[2::3] = dset['data'].imag
+            # Converting to Python floats before % formatting avoids boxing NumPy scalars
+            vals = data.tolist()
             if is_double: # write double precision
-                n4_blocks = len(data) // 4
-                rem_vals = len(data) % 4
+                n4_blocks = len(vals) // 4
+                rem_vals = len(vals) % 4
                 if is_r:
                     if is_even:
-                        fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(data[:4 * n4_blocks]))
-                        if rem_vals > 0:
-                            fh.write((rem_vals * '%20.11e' + '\n') % tuple(data[4 * n4_blocks:]))
+                        if rem_vals == 0:
+                            fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(vals))
+                        else:
+                            fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(vals[:4 * n4_blocks]))
+                            fh.write((rem_vals * '%20.11e' + '\n') % tuple(vals[4 * n4_blocks:]))
                     else:
-                        fh.write(n4_blocks * '%13.5e%20.11e%13.5e%20.11e\n' % tuple(data[:4 * n4_blocks]))
-                        if rem_vals > 0:
+                        if rem_vals == 0:
+                            fh.write(n4_blocks * '%13.5e%20.11e%13.5e%20.11e\n' % tuple(vals))
+                        else:
+                            fh.write(n4_blocks * '%13.5e%20.11e%13.5e%20.11e\n' % tuple(vals[:4 * n4_blocks]))
                             fmt = ['%13.5e', '%20.11e', '%13.5e', '%20.11e']
-                            fh.write((''.join(fmt[:rem_vals]) + '\n') % tuple(data[4 * n4_blocks:]))
+                            fh.write((''.join(fmt[:rem_vals]) + '\n') % tuple(vals[4 * n4_blocks:]))
                 else:
                     if is_even:
-                        fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(data[:4 * n4_blocks]))
-                        if rem_vals > 0:
-                            fh.write((rem_vals * '%20.11e' + '\n') % tuple(data[4 * n4_blocks:]))
+                        if rem_vals == 0:
+                            fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(vals))
+                        else:
+                            fh.write(n4_blocks * '%20.11e%20.11e%20.11e%20.11e\n' % tuple(vals[:4 * n4_blocks]))
+                            fh.write((rem_vals * '%20.11e' + '\n') % tuple(vals[4 * n4_blocks:]))
                     else:
-                        n3_blocks = len(data) // 3
-                        rem_vals = len(data) % 3
-                        fh.write(n3_blocks * '%13.5e%20.11e%20.11e\n' % tuple(data[:3 * n3_blocks]))
+                        n3_blocks = len(vals) // 3
+                        rem_vals = len(vals) % 3
+                        fh.write(n3_blocks * '%13.5e%20.11e%20.11e\n' % tuple(vals[:3 * n3_blocks]))
                         if rem_vals != 0: # There should be no rem
                             print('Warning: Something went wrong when savning the uff file.')
 
             else: # single precision
-                n6_blocks = len(data) // 6
-                rem_vals = len(data) % 6
-                fh.write(n6_blocks * '%13.5e%13.5e%13.5e%13.5e%13.5e%13.5e\n' % tuple(data[:6 * n6_blocks]))
-                if rem_vals > 0:
-                    fh.write((rem_vals * '%13.5e' + '\n') % tuple(data[6 * n6_blocks:]))
+                n6_blocks = len(vals) // 6
+                rem_vals = len(vals) % 6
+                if rem_vals == 0:
+                    fh.write(n6_blocks * '%13.5e%13.5e%13.5e%13.5e%13.5e%13.5e\n' % tuple(vals))
+                else:
+                    fh.write(n6_blocks * '%13.5e%13.5e%13.5e%13.5e%13.5e%13.5e\n' % tuple(vals[:6 * n6_blocks]))
+                    fh.write((rem_vals * '%13.5e' + '\n') % tuple(vals[6 * n6_blocks:]))
 
         fh.write('%6i\n' % -1)
-        del data
     except KeyError as msg:
         raise Exception('The required key \'' + msg.args[0] + '\' not present when writing data-set #58')
     except:
         raise Exception('Error writing data-set #58')
+
+
+def _even_abscissa(n_val, min_val, inc):
+    """Builds the evenly spaced abscissa array in-place to avoid temporary copies."""
+    x = np.arange(n_val, dtype=float)
+    x *= inc
+    if min_val != 0.0:
+        x += min_val
+    return x
+
+
+def _parse_58_ascii_fixed(body, ord_data_type, abscissa_spacing):
+    """Parses fixed-width ASCII record 12 lines (handles touching fields without spaces)."""
+    values = []
+    split_data = body.decode('utf-8', errors='replace').splitlines(True)
+    if (ord_data_type == 2) or (ord_data_type == 5):
+        for line in split_data[:-1]:  # '6E13.5'
+            values.extend([float(line[13 * i:13 * (i + 1)]) for i in range(len(line) // 13)])
+        if split_data:
+            line = split_data[-1]
+            values.extend([float(line[13 * i:13 * (i + 1)]) for i in range(len(line) // 13)
+                           if line[13 * i:13 * (i + 1)] != '             '])
+    elif ((ord_data_type == 4) or (ord_data_type == 6)) and (abscissa_spacing == 1):
+        for line in split_data:  # '4E20.12'
+            values.extend([float(line[20 * i:20 * (i + 1)]) for i in range(len(line) // 20)])
+    elif (ord_data_type == 4) and (abscissa_spacing == 0):
+        for line in split_data:  # 2(E13.5,E20.12)
+            values.extend(
+                [float(line[13 * (i + j) + 20 * (i):13 * (i + 1) + 20 * (i + j)])
+                 for i in range(len(line) // 33) for j in [0, 1]])
+    elif (ord_data_type == 6) and (abscissa_spacing == 0):
+        for line in split_data:  # 1E13.5,2E20.12
+            values.extend([float(line[0:13]), float(line[13:33]), float(line[33:53])])
+    else:
+        raise Exception('Error reading data-set #58b; not proper data case.')
+    return np.asarray(values, dtype='d')
 
 
 def _header_end(dataset_data, n_lines):
@@ -1140,30 +1189,22 @@ def _extract58(dataset_data, header_only=False):
                 except:
                     raise Exception('Potentially wrong data format (common with binary files from some commercial softwares). Try using pyuff.fix_58b() to fix your file. For more information, see https://github.com/ladisk/pyuff/issues/61')
             else:
-                values = []
-                split_data = dataset_data.decode('utf-8', errors='replace').splitlines(True)[13:]
-                if (dset['ord_data_type'] == 2) or (dset['ord_data_type'] == 5):
-                    for line in split_data[:-1]:  # '6E13.5'
-                        values.extend([float(line[13 * i:13 * (i + 1)]) for i in range(len(line) // 13)])
-                    else:
-                        line = split_data[-1]
-                        values.extend([float(line[13 * i:13 * (i + 1)]) for i in range(len(line) // 13) if line[13 * i:13 * (i + 1)]!='             '])
-                elif ((dset['ord_data_type'] == 4) or (dset['ord_data_type'] == 6)) and (dset['abscissa_spacing'] == 1):
-                    for line in split_data:  # '4E20.12'
-                        values.extend([float(line[20 * i:20 * (i + 1)]) for i in range(len(line) // 20)])
-                elif (dset['ord_data_type'] == 4) and (dset['abscissa_spacing'] == 0):
-                    for line in split_data:  # 2(E13.5,E20.12)
-                        values.extend(
-                            [float(line[13 * (i + j) + 20 * (i):13 * (i + 1) + 20 * (i + j)]) \
-                                for i in range(len(line) // 33) for j in [0, 1]])
-                elif (dset['ord_data_type'] == 6) and (dset['abscissa_spacing'] == 0):
-                    for line in split_data:  # 1E13.5,2E20.12
-                        values.extend([float(line[0:13]), float(line[13:33]), float(line[33:53])])
+                ord_type = dset['ord_data_type']
+                spacing = dset['abscissa_spacing']
+                if ord_type in (2, 5):
+                    vals_per_pt = (1 if ord_type == 2 else 2) + (0 if spacing else 1)
+                elif ord_type in (4, 6) and spacing in (0, 1):
+                    vals_per_pt = (1 if ord_type == 4 else 2) + (0 if spacing == 1 else 1)
                 else:
                     raise Exception('Error reading data-set #58b; not proper data case.')
-
-                values = np.asarray(values)
-                # values = np.asarray([float(str) for str in split_data],'d')
+                body = dataset_data[header_end:]
+                try:
+                    values = _fromstring(body.decode('ascii'))
+                except (UnicodeDecodeError, ValueError):
+                    values = None
+                if values is None or len(values) != dset['num_pts'] * vals_per_pt:
+                    # Fall back to fixed-width field slicing (e.g. touching negative values)
+                    values = _parse_58_ascii_fixed(body, ord_type, spacing)
             if (dset['ord_data_type'] == 2) or (dset['ord_data_type'] == 4):
                 # Non-complex ordinate data
                 if (dset['abscissa_spacing'] == 0):
@@ -1172,11 +1213,8 @@ def _extract58(dataset_data, header_only=False):
                     dset['data'] = values[1::2].copy()
                 else:
                     # Even abscissa
-                    n_val = len(values)
-                    min_val = dset['abscissa_min']
-                    d = dset['abscissa_inc']
-                    dset['x'] = min_val + np.arange(n_val) * d
-                    dset['data'] = values.copy()
+                    dset['x'] = _even_abscissa(len(values), dset['abscissa_min'], dset['abscissa_inc'])
+                    dset['data'] = values
             elif (dset['ord_data_type'] == 5) or (dset['ord_data_type'] == 6):
                 # Complex ordinate data
                 if (dset['abscissa_spacing'] == 0):
@@ -1184,12 +1222,10 @@ def _extract58(dataset_data, header_only=False):
                     dset['x'] = values[:-2:3].copy()
                     dset['data'] = values[1:-1:3] + 1.j * values[2::3]
                 else:
-                    # Even abscissa
-                    n_val = len(values) / 2
-                    min_val = dset['abscissa_min']
-                    d = dset['abscissa_inc']
-                    dset['x'] = min_val + np.arange(n_val) * d
-                    dset['data'] = values[0:-1:2] + 1.j * values[1::2]
+                    # Even abscissa: values are contiguous [real, imag] float64 pairs
+                    n_val = len(values) // 2
+                    dset['x'] = _even_abscissa(n_val, dset['abscissa_min'], dset['abscissa_inc'])
+                    dset['data'] = values[:2 * n_val].view(np.complex128)
             del values
     except:
         raise Exception('Error reading data-set #58b')
@@ -1542,91 +1578,71 @@ def prepare_58(
 
     if binary not in (0, 1, None):
         raise ValueError('binary can be 0 or 1')
-    if type(id1) != str and id1 != None:
+    if id1 is not None and type(id1) is not str:
         raise TypeError('id1 must be string.')
-    if type(id2) != str and id2 != None:
+    if id2 is not None and type(id2) is not str:
         raise TypeError('id2 must be string.')
-    if type(id3) != str and id3 != None:
+    if id3 is not None and type(id3) is not str:
         raise TypeError('id3 must be string.')
-    if type(id4) != str and id4 != None:
+    if id4 is not None and type(id4) is not str:
         raise TypeError('id4 must be string.')
-    if type(id5) != str and id5 != None:
+    if id5 is not None and type(id5) is not str:
         raise TypeError('id5 must be string.')
-    
-    if func_type not in np.arange(28) and func_type != None:
+
+    if func_type is not None and func_type not in range(28):
         raise ValueError('func_type must be integer between 0 and 27')
-    if np.array(ver_num).dtype != int and ver_num != None:
-        raise TypeError('ver_num must be integer')
-    if np.array(load_case_id).dtype != int and load_case_id != None:
-        raise TypeError('load_case_id must be integer')
-    if type(rsp_ent_name) != str and rsp_ent_name != None:
+    _check_int(ver_num, 'ver_num')
+    _check_int(load_case_id, 'load_case_id')
+    if rsp_ent_name is not None and type(rsp_ent_name) is not str:
         raise TypeError('rsp_ent_name must be string')
-    if np.array(rsp_node).dtype != int and rsp_node != None:
-        raise TypeError('rsp_node must be integer')
-    if rsp_dir not in np.arange(-6,7) and rsp_dir != None:
+    _check_int(rsp_node, 'rsp_node')
+    if rsp_dir is not None and rsp_dir not in range(-6, 7):
         raise ValueError('rsp_dir must be integer between -6 and 6')
-    if type(ref_ent_name) != str and ref_ent_name != None:
+    if ref_ent_name is not None and type(ref_ent_name) is not str:
         raise TypeError('rsp_ent_name must be string')
-    if np.array(ref_node).dtype != int and ref_node != None:
-        raise TypeError('ref_node must be int')
-    if ref_dir not in np.arange(-6,7) and ref_dir != None:
+    _check_int(ref_node, 'ref_node')
+    if ref_dir is not None and ref_dir not in range(-6, 7):
         raise ValueError('ref_dir must be integer between -6 and 6')
-    
+
     if ord_data_type not in (2, 4, 5, 6, None):
         raise ValueError('ord_data_type can be: 2,4,5,6')
-    if np.array(num_pts).dtype != int and num_pts != None:
-        raise TypeError('num_pts must be integer')
+    _check_int(num_pts, 'num_pts')
     if abscissa_spacing not in (0, 1, None):
         raise ValueError('abscissa_spacing can be 0:uneven, 1:even')
-    if np.array(abscissa_min).dtype != float and abscissa_min != None:
-        raise TypeError('abscissa_min must be float')
-    if np.array(abscissa_inc).dtype != float and abscissa_inc != None:
-        raise TypeError('abscissa_inc must be float')
-    if np.array(z_axis_value).dtype != float and z_axis_value != None:
-        raise TypeError('z_axis_value must be float')
-    
-    if abscissa_spec_data_type not in np.arange(21) and abscissa_spec_data_type != None:
+    _check_float(abscissa_min, 'abscissa_min')
+    _check_float(abscissa_inc, 'abscissa_inc')
+    _check_float(z_axis_value, 'z_axis_value')
+
+    if abscissa_spec_data_type is not None and abscissa_spec_data_type not in range(21):
         raise ValueError('abscissa_spec_data_type must be integer between 0 nd 21')
-    if np.array(abscissa_len_unit_exp).dtype != int and abscissa_len_unit_exp != None:
-        raise TypeError('abscissa_len_unit_exp must be integer')
-    if np.array(abscissa_force_unit_exp).dtype != int and abscissa_force_unit_exp != None:
-        raise TypeError('abscissa_force_unit_exp must be integer')
-    if np.array(abscissa_temp_unit_exp).dtype != int and abscissa_temp_unit_exp != None:
-        raise TypeError('abscissa_temp_unit_exp must be integer')
-    if type(abscissa_axis_units_lab) != str and abscissa_axis_units_lab != None:
+    _check_int(abscissa_len_unit_exp, 'abscissa_len_unit_exp')
+    _check_int(abscissa_force_unit_exp, 'abscissa_force_unit_exp')
+    _check_int(abscissa_temp_unit_exp, 'abscissa_temp_unit_exp')
+    if abscissa_axis_units_lab is not None and type(abscissa_axis_units_lab) is not str:
         raise TypeError('abscissa_axis_units_lab must be string')
 
-    if ordinate_spec_data_type not in np.arange(21) and ordinate_spec_data_type != None:
+    if ordinate_spec_data_type is not None and ordinate_spec_data_type not in range(21):
         raise ValueError('ordinate_spec_data_type must be integer between 0 nd 21')
-    if np.array(ordinate_len_unit_exp).dtype != int and ordinate_len_unit_exp != None:
-        raise TypeError('ordinate_len_unit_exp must be integer')
-    if np.array(ordinate_force_unit_exp).dtype != int and ordinate_force_unit_exp != None:
-        raise TypeError('ordinate_force_unit_exp must be integer')
-    if np.array(ordinate_temp_unit_exp).dtype != int and ordinate_temp_unit_exp != None:
-        raise TypeError('ordinate_temp_unit_exp must be integer')
-    if type(ordinate_axis_units_lab) != str and ordinate_axis_units_lab != None:
+    _check_int(ordinate_len_unit_exp, 'ordinate_len_unit_exp')
+    _check_int(ordinate_force_unit_exp, 'ordinate_force_unit_exp')
+    _check_int(ordinate_temp_unit_exp, 'ordinate_temp_unit_exp')
+    if ordinate_axis_units_lab is not None and type(ordinate_axis_units_lab) is not str:
         raise TypeError('ordinate_axis_units_lab must be string')
 
-    if orddenom_spec_data_type not in np.arange(21) and orddenom_spec_data_type != None:
+    if orddenom_spec_data_type is not None and orddenom_spec_data_type not in range(21):
         raise ValueError('orddenom_spec_data_type must be integer between 0 nd 21')
-    if np.array(orddenom_len_unit_exp).dtype != int and orddenom_len_unit_exp != None:
-        raise TypeError('orddenom_len_unit_exp must be integer')
-    if np.array(orddenom_force_unit_exp).dtype != int and orddenom_force_unit_exp != None:
-        raise TypeError('orddenom_force_unit_exp must be integer')
-    if np.array(orddenom_temp_unit_exp).dtype != int and orddenom_temp_unit_exp != None:
-        raise TypeError('orddenom_temp_unit_exp must be integer')
-    if type(orddenom_axis_units_lab) != str and orddenom_axis_units_lab != None:
+    _check_int(orddenom_len_unit_exp, 'orddenom_len_unit_exp')
+    _check_int(orddenom_force_unit_exp, 'orddenom_force_unit_exp')
+    _check_int(orddenom_temp_unit_exp, 'orddenom_temp_unit_exp')
+    if orddenom_axis_units_lab is not None and type(orddenom_axis_units_lab) is not str:
         raise TypeError('orddenom_axis_units_lab must be string')
 
-    if z_axis_spec_data_type not in np.arange(21) and z_axis_spec_data_type != None:
+    if z_axis_spec_data_type is not None and z_axis_spec_data_type not in range(21):
         raise ValueError('z_axis_spec_data_type must be integer between 0 nd 21')
-    if np.array(z_axis_len_unit_exp).dtype != int and z_axis_len_unit_exp != None:
-        raise TypeError('z_axis_len_unit_exp must be integer')
-    if np.array(z_axis_force_unit_exp).dtype != int and z_axis_force_unit_exp != None:
-        raise TypeError('z_axis_force_unit_exp must be integer')
-    if np.array(z_axis_temp_unit_exp).dtype != int and z_axis_temp_unit_exp != None:
-        raise TypeError('z_axis_temp_unit_exp must be integer')
-    if type(z_axis_axis_units_lab) != str and z_axis_axis_units_lab != None:
+    _check_int(z_axis_len_unit_exp, 'z_axis_len_unit_exp')
+    _check_int(z_axis_force_unit_exp, 'z_axis_force_unit_exp')
+    _check_int(z_axis_temp_unit_exp, 'z_axis_temp_unit_exp')
+    if z_axis_axis_units_lab is not None and type(z_axis_axis_units_lab) is not str:
         raise TypeError('z_axis_axis_units_lab must be string')
     
     # float or complex data of any precision (e.g. float32 for single precision);

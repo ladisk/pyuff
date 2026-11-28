@@ -2,7 +2,7 @@ import warnings
 
 import numpy as np
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _check_int, _check_float, _fromstring
 
 def get_structure_55(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -459,7 +459,7 @@ def _extract55(dataset_data):
     """
     dset = {'type': 55}
     try:
-        split_data = dataset_data.splitlines(True)
+        split_data = dataset_data.splitlines()
         dset.update(_parse_header_line(split_data[2], 1, [80], [1], ['id1']))
         dset.update(_parse_header_line(split_data[3], 1, [80], [1], ['id2']))
         dset.update(_parse_header_line(split_data[4], 1, [80], [1], ['id3']))
@@ -500,7 +500,7 @@ def _extract55(dataset_data):
             raise ValueError('data type %i is not supported' % dset['data_type'])
         complex_data = dset['data_type'] in (5, 6)
         double = dset['data_type'] in (4, 6)
-        lines = ''.join(split_data[10:]).splitlines()
+        lines = split_data[10:]
         n_data_per_node = dset['n_data_per_node']
         try:
             dset['node_nums'], values = _read_node_values(lines, n_data_per_node * (2 if complex_data else 1), double)
@@ -552,6 +552,22 @@ def _read_node_values(lines, n_values, double):
     while n_found < n_values and lines_per_node < len(lines):
         n_found += len(_split_values([lines[lines_per_node]], double))
         lines_per_node += 1
+    if len(lines) % lines_per_node == 0:
+        n_nodes = len(lines) // lines_per_node
+        node_lines = lines[::lines_per_node]
+        value_lines = lines.copy()
+        del value_lines[::lines_per_node]
+        val_text = ' '.join(value_lines)
+        if double and ('D' in val_text or 'd' in val_text):
+            val_text = val_text.replace('D', 'E').replace('d', 'e')
+        try:
+            node_nums = _fromstring(' '.join(node_lines), dtype=int)
+            values = _fromstring(val_text)
+        except ValueError:
+            node_nums = values = None
+        if (node_nums is not None and node_nums.size == n_nodes
+                and values.size == n_nodes * n_values):
+            return node_nums, values.reshape(n_nodes, n_values)
     node_nums = np.array([int(line) for line in lines[::lines_per_node]], dtype=int)
     value_lines = lines.copy()
     del value_lines[::lines_per_node]
@@ -732,15 +748,15 @@ def prepare_55(
     >>> pyuff.UFF('mode_shapes.uff').write_datasets(mode_shapes, mode='overwrite')
     """
 
-    if type(id1) != str and id1 != None:
+    if id1 is not None and type(id1) is not str:
         raise TypeError('id1 must be string.')
-    if type(id2) != str and id2 != None:
+    if id2 is not None and type(id2) is not str:
         raise TypeError('id2 must be string.')
-    if type(id3) != str and id3 != None:
+    if id3 is not None and type(id3) is not str:
         raise TypeError('id3 must be string.')
-    if type(id4) != str and id4 != None:
+    if id4 is not None and type(id4) is not str:
         raise TypeError('id4 must be string.')
-    if type(id5) != str and id5 != None:
+    if id5 is not None and type(id5) is not str:
         raise TypeError('id5 must be string.')
     if model_type not in (0, 1, 2, 3, None):
         raise ValueError('model_type can be 0:Unknown, 1:Structural, 2:Heat Transfer, 3:Fluid Flow')
@@ -748,46 +764,29 @@ def prepare_55(
         raise ValueError('analysis_type: Currently only only normal mode (2), complex eigenvalue first order (displacement) (3), frequency response and (5) and complex eigenvalue second order (velocity) (7) are supported.')
     if data_ch not in (0, 1, 2, 3, 4, 5, None):
         raise ValueError('data_ch can be: 0,1,2,4,5')
-    if spec_data_type not in np.arange(19) and spec_data_type != None:
+    if spec_data_type is not None and spec_data_type not in range(19):
         raise ValueError('spec_data_type must be integer between 0 and 18')
     if data_type not in (2, 4, 5, 6, None):
         raise ValueError('data_type can be 2:Real, 4:Real double precision, 5:Complex or 6:Complex double precision')
-    if np.array(n_data_per_node).dtype != int and n_data_per_node != None:
-        raise TypeError('n_data_per_node must be integers')
-    if not np.issubdtype(np.array(r1).dtype, np.number) and r1 != None:
-        raise TypeError('r1 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r2).dtype, np.number) and r2 != None:
-        raise TypeError('r2 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r3).dtype, np.number) and r3 != None:
-        raise TypeError('r3 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r4).dtype, np.number) and r4 != None:
-        raise TypeError('r4 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r5).dtype, np.number) and r5 != None:
-        raise TypeError('r5 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r6).dtype, np.number) and r6 != None:
-        raise TypeError('r6 must have numeric (float or complex) values')
-    if type(load_case) != int and load_case != None:
+    _check_int(n_data_per_node, 'n_data_per_node')
+    for name, val in (('r1', r1), ('r2', r2), ('r3', r3), ('r4', r4), ('r5', r5), ('r6', r6)):
+        if val is not None and not np.issubdtype(np.asarray(val).dtype, np.number):
+            raise TypeError('%s must have numeric (float or complex) values' % name)
+    if load_case is not None and type(load_case) is not int:
         raise TypeError('load_case must be integer')
-    if type(mode_n) != int and mode_n != None:
+    if mode_n is not None and type(mode_n) is not int:
         raise TypeError('mode_n must be integer')
-    if np.array(mode_n).dtype != int and mode_n != None:
-        raise TypeError('r6 must be integer')
-    if np.array(freq).dtype != float and freq != None:
-        raise TypeError('freq must be float')
-    if type(modal_damp_vis) != float and modal_damp_vis != None:
+    _check_float(freq, 'freq')
+    if modal_damp_vis is not None and type(modal_damp_vis) is not float:
         raise TypeError('modal_damp_vis must be float')
-    if type(modal_damp_his) != float and modal_damp_his != None:
+    if modal_damp_his is not None and type(modal_damp_his) is not float:
         raise TypeError('modal_damp_his must be float')
-    if not np.issubdtype(np.array(eig).dtype, np.number) and eig != None:
-        raise TypeError('eig must be numeric (float or complex)')
-    if not np.issubdtype(np.array(modal_a).dtype, np.number) and modal_a != None:
-        raise TypeError('modal_a must be numeric (float or complex)')
-    if not np.issubdtype(np.array(modal_b).dtype, np.number) and modal_b != None:
-        raise TypeError('modal_b must be numeric (float or complex)')
-    if type(freq_step_n) != int and freq_step_n != None:
+    for name, val in (('eig', eig), ('modal_a', modal_a), ('modal_b', modal_b)):
+        if val is not None and not np.issubdtype(np.asarray(val).dtype, np.number):
+            raise TypeError('%s must be numeric (float or complex)' % name)
+    if freq_step_n is not None and type(freq_step_n) is not int:
         raise TypeError('freq_step_n must be int')
-    if np.array(node_nums).dtype != int and node_nums != None:
-        raise TypeError('mode_nums must be int')
+    _check_int(node_nums, 'node_nums')
 
     dataset = {
         'type': 55,

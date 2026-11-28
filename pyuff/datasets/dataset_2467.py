@@ -1,7 +1,7 @@
 import numpy as np
 import math
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _fromstring
 
 def get_structure_2467(raw=False):
     """(source: https://github.com/victorsndvg/FEconv/blob/master/source/unv/module_dataset_2467.f90)"""
@@ -80,22 +80,19 @@ def _write2467(fh, dset):
             fh.write('%-40s\n' % (_fit_string(group['group_name'], 40, 'group_name', 2467)))
 
             # Record 3-N: 2 entities (8 values) in a full line
-            end = len(group['entity_type_code'])
-            for i in range(0, end, 2):
-                if end-i > 1:
-                    fh.write('%10i%10i%10i%10i%10i%10i%10i%10i\n' % (group['entity_type_code'][i],
-                                                                     group['entity_tag'][i],
-                                                                     group['entity_node_leaf_id'][i],
-                                                                     group['entity_component_id'][i],
-                                                                     group['entity_type_code'][i+1],
-                                                                     group['entity_tag'][i+1],
-                                                                     group['entity_node_leaf_id'][i+1],
-                                                                     group['entity_component_id'][i+1]))
-                else:
-                    fh.write('%10i%10i%10i%10i\n' % (group['entity_type_code'][i],
-                                                     group['entity_tag'][i],
-                                                     group['entity_node_leaf_id'][i],
-                                                     group['entity_component_id'][i]))
+            etc = np.asarray(group['entity_type_code'])
+            et = np.asarray(group['entity_tag'])
+            nl = np.asarray(group['entity_node_leaf_id'])
+            ci = np.asarray(group['entity_component_id'])
+            end = len(etc)
+            even_end = end - (end % 2)
+            if even_end:
+                stacked = np.column_stack((
+                    etc[:even_end], et[:even_end], nl[:even_end], ci[:even_end],
+                )).ravel().tolist()
+                fh.write(((even_end // 2) * '%10i%10i%10i%10i%10i%10i%10i%10i\n') % tuple(stacked))
+            if end % 2:
+                fh.write('%10i%10i%10i%10i\n' % (int(etc[-1]), int(et[-1]), int(nl[-1]), int(ci[-1])))
         fh.write('%6i\n' % -1)
 
     except:
@@ -104,7 +101,7 @@ def _write2467(fh, dset):
 def _extract2467(dataset_data):
     '''Extract physical groups -- data-set 2467.'''
     dset = {'type': 2467, 'groups': []}
-    split_data = dataset_data.splitlines(True)[2:]
+    split_data = dataset_data.splitlines()[2:]
 
     lineIndex = 0
     while lineIndex < len(split_data):
@@ -117,14 +114,11 @@ def _extract2467(dataset_data):
                                 'active_contact_set_no_for_group', 'number_of_entities_in_group']))
         group.update(_parse_header_line(split_data[lineIndex + 1], 1, [40], [1], ['group_name']))
         indexLastLineForGroup = math.ceil(group['number_of_entities_in_group'] / 2) + lineIndex + 2
-        # split all lines and then each line in separate integers. Put this in a ndarray
-        values = [[int(elem) for elem in line.split()] for line in split_data[lineIndex + 2: indexLastLineForGroup]]
-        # flatten the list and put in ndarray
-        values = np.array([item for sublist in values for item in sublist], dtype=int)
-        group['entity_type_code'] = np.array(values[::4].copy(), dtype=int)
-        group['entity_tag'] = np.array(values[1::4].copy(), dtype=int)
-        group['entity_node_leaf_id'] = np.array(values[2::4].copy(), dtype=int)
-        group['entity_component_id'] = np.array(values[3::4].copy(), dtype=int)
+        values = _fromstring(' '.join(split_data[lineIndex + 2:indexLastLineForGroup]), dtype=int)
+        group['entity_type_code'] = values[::4].copy()
+        group['entity_tag'] = values[1::4].copy()
+        group['entity_node_leaf_id'] = values[2::4].copy()
+        group['entity_component_id'] = values[3::4].copy()
         dset['groups'].append(group)  # dset is a dictionary, but 'groups' is a list
 
         lineIndex = indexLastLineForGroup
@@ -227,16 +221,19 @@ def prepare_group(
         raise TypeError('group_number must be integer')
     if type(group_name) != str:
         raise TypeError('group_name must be string')
-    if np.array(entity_type_code).dtype != int:
+    etc_arr = np.asarray(entity_type_code)
+    tag_arr = np.asarray(entity_tag)
+    leaf_arr = np.asarray(entity_node_leaf_id)
+    comp_arr = np.asarray(entity_component_id)
+    if etc_arr.dtype != int:
         raise TypeError('entity_type_code must all be positive integers')
-    if np.array(entity_tag).dtype != int:
+    if tag_arr.dtype != int:
         raise TypeError('entity_tag must all be positive integers')
-    if np.array(entity_node_leaf_id).dtype != int:
+    if leaf_arr.dtype != int:
         raise TypeError('entity_node_leaf_id must all be positive integers')
-    if np.array(entity_component_id).dtype != int:
+    if comp_arr.dtype != int:
         raise TypeError('entity_component_id must all be positive integers')
-    if not (np.size(entity_tag) == np.size(entity_node_leaf_id) == np.size(entity_component_id)
-            == np.size(entity_type_code)):
+    if not (tag_arr.size == leaf_arr.size == comp_arr.size == etc_arr.size):
         raise ValueError('entity_tag, entity_node_leaf_id and entity_component_id must have the '
                          'same length as entity_type_code')
     if type(active_constraint_set_no_for_group) != int:

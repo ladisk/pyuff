@@ -1,7 +1,7 @@
 import numpy as np
 import math
 
-from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string
+from ..tools import _opt_fields, _parse_header_line, check_dict_for_none, _fit_string, _fromstring
 
 def get_structure_2429(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -142,9 +142,14 @@ def _write_group(fh, group):
         # record 1 gives the number of entities; the pairs must match it
         raise ValueError('entity_tag and entity_type_code of group %s differ in length'
                          % group['group_number'])
-    pairs = [value for pair in zip(group['entity_type_code'], group['entity_tag']) for value in pair]
-    for i in range(0, len(pairs), 8):
-        fh.write('%10i' * len(pairs[i:i + 8]) % tuple(pairs[i:i + 8]) + '\n')
+    etc = np.asarray(group['entity_type_code'])
+    et = np.asarray(group['entity_tag'])
+    pairs = np.column_stack((etc, et)).ravel().tolist() if len(etc) else []
+    n8, rem = divmod(len(pairs), 8)
+    if n8:
+        fh.write((n8 * ('%10i' * 8 + '\n')) % tuple(pairs[:8 * n8]))
+    if rem:
+        fh.write(('%10i' * rem + '\n') % tuple(pairs[8 * n8:]))
 
 
 def _extract2429(dataset_data):
@@ -165,12 +170,9 @@ def _extract2429(dataset_data):
             # Record 1 field 8 (last field) contains the number or entities in the group
             # max 4 items per line, last line in group doesn't necessarily contain 4 elements
             indexLastLineForGroup = math.ceil(group['number_of_entities_in_group'] / 4) + lineIndex + 2
-            # split all lines and then each line in separate integers. Put this in a ndarray
-            values = [[int(elem) for elem in line.split()] for line in split_data[lineIndex + 2: indexLastLineForGroup]]
-            # flatten the list and put in ndarray
-            values = np.array([item for sublist in values for item in sublist], dtype=int)
-            group['entity_type_code'] = np.array(values[::2].copy(), dtype=int)
-            group['entity_tag'] = np.array(values[1::2].copy(), dtype=int)
+            values = _fromstring(' '.join(split_data[lineIndex + 2:indexLastLineForGroup]), dtype=int)
+            group['entity_type_code'] = values[::2].copy()
+            group['entity_tag'] = values[1::2].copy()
             dset['groups'].append(group) # dset is a dictionary, but 'groups' is a list
 
             lineIndex = indexLastLineForGroup
@@ -262,11 +264,13 @@ def prepare_group(
          raise TypeError('group_number must be integer')
     if type(group_name) != str:
          raise TypeError('group_name must be string')
-    if np.array(entity_type_code).dtype != int:
+    etc_arr = np.asarray(entity_type_code)
+    tag_arr = np.asarray(entity_tag)
+    if etc_arr.dtype != int:
         raise TypeError('entity_type_code must all be positive integers')
-    if np.array(entity_tag).dtype != int:
+    if tag_arr.dtype != int:
         raise TypeError('entity_tag must all be positive integers')
-    if np.size(entity_tag) != np.size(entity_type_code):
+    if tag_arr.size != etc_arr.size:
         raise ValueError('entity_tag must have the same length as entity_type_code')
     if type(active_constraint_set_no_for_group) != int:
          raise TypeError('active_constraint_set_no_for_group must be integer')

@@ -1,7 +1,7 @@
 from os import write
 import numpy as np
 
-from ..tools import _opt_fields, _parse_header_line, _write_record, check_dict_for_none
+from ..tools import _opt_fields, _parse_header_line, _write_record, check_dict_for_none, _check_int, _check_float, _format_rows, _fromstring
 
 def get_structure_15(raw=False):
     """(source: https://www.ceas3.uc.edu/sdrluff/"""
@@ -37,19 +37,19 @@ def _write15(fh, dset):
     """Writes coordinate data - data-set 15 - to an open file fh"""
     try:
         n = len(dset['node_nums'])
-        # handle optional fields
-        dset = _opt_fields(dset, {'def_cs': np.asarray([0 for ii in range(0, n)], 'i'),
-                                        'disp_cs': np.asarray([0 for ii in range(0, n)], 'i'),
-                                        'color': np.asarray([0 for ii in range(0, n)], 'i')})
+        # handle optional fields (only allocate defaults when missing)
+        defaults = {key: np.zeros(n, dtype='i') for key in ('def_cs', 'disp_cs', 'color')
+                    if dset.get(key) is None}
+        if defaults:
+            dset = _opt_fields(dset, defaults)
         # write strings to the file
-        _write_record(fh, [-1, 15], formats=['6.0f', '6.0f'], multiline=True)
-        
-        for ii in range(0, n):
-            _write_record(fh, 
-                values=[dset['node_nums'][ii], dset['def_cs'][ii], dset['disp_cs'][ii], dset['color'][ii], dset['x'][ii], dset['y'][ii], dset['z'][ii]], 
-                formats=FORMATS[0])
-
-        _write_record(fh, -1, '6.0f')
+        fh.write('%6i\n%6i\n' % (-1, 15))
+        fh.write(_format_rows(
+            '%10.0f%10.0f%10.0f%10.0f%13.5E%13.5E%13.5E\n',
+            dset['node_nums'], dset['def_cs'], dset['disp_cs'], dset['color'],
+            dset['x'], dset['y'], dset['z'],
+        ))
+        fh.write('%6i\n' % -1)
     except KeyError as msg:
         raise Exception('The required key \'' + msg.args[0] + '\' not present when writing data-set #15')
     except:
@@ -61,17 +61,16 @@ def _extract15(dataset_data):
     dset = {'type': 15}
     try:
         # Body
-        split_data = dataset_data.splitlines()
-        split_data = ''.join(split_data[2:]).split()
-        split_data = [float(_) for _ in split_data]
+        body = ' '.join(dataset_data.splitlines()[2:])
+        values = _fromstring(body)
 
-        dset['node_nums'] = split_data[::7]
-        dset['def_cs'] = split_data[1::7]
-        dset['disp_cs'] = split_data[2::7]
-        dset['color'] = split_data[3::7]
-        dset['x'] = split_data[4::7]
-        dset['y'] = split_data[5::7]
-        dset['z'] = split_data[6::7]
+        dset['node_nums'] = values[::7].tolist()
+        dset['def_cs'] = values[1::7].tolist()
+        dset['disp_cs'] = values[2::7].tolist()
+        dset['color'] = values[3::7].tolist()
+        dset['x'] = values[4::7].tolist()
+        dset['y'] = values[5::7].tolist()
+        dset['z'] = values[6::7].tolist()
     except:
         raise Exception('Error reading data-set #15')
     return dset
@@ -141,22 +140,15 @@ def prepare_15(
     >>> pyuff.UFF('beam_nodes.uff').write_datasets(nodes, mode='overwrite')
     """
 
-    if type(node_nums) not in (list, tuple, np.ndarray) and node_nums != None:
+    if node_nums is not None and type(node_nums) not in (list, tuple, np.ndarray):
         raise TypeError('node_nums must be either list, tuple or numpy.ndarray')
-    if np.array(node_nums).dtype != int and node_nums != None:
-        raise TypeError('node_nums must be integers.')
-    if np.array(def_cs).dtype != int and def_cs != None:
-        raise TypeError('def_cs must be integers.')
-    if np.array(disp_cs).dtype != int and disp_cs != None:
-        raise TypeError('disp_cs must be integers.')
-    if np.array(color).dtype != int and color != None:
-        raise TypeError('color must be integers.')
-    if np.array(x).dtype != float and x != None:
-        raise TypeError('x must be float.')
-    if np.array(y).dtype != float and y != None:
-        raise TypeError('y must be float.')
-    if np.array(z).dtype != float and z != None:
-        raise TypeError('z must be float.')
+    _check_int(node_nums, 'node_nums')
+    _check_int(def_cs, 'def_cs')
+    _check_int(disp_cs, 'disp_cs')
+    _check_int(color, 'color')
+    _check_float(x, 'x')
+    _check_float(y, 'y')
+    _check_float(z, 'z')
     
 
     dataset={
