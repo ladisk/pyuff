@@ -171,6 +171,8 @@ def _extract2429(dataset_data):
             # max 4 items per line, last line in group doesn't necessarily contain 4 elements
             indexLastLineForGroup = math.ceil(group['number_of_entities_in_group'] / 4) + lineIndex + 2
             values = _fromstring(' '.join(split_data[lineIndex + 2:indexLastLineForGroup]), dtype=int)
+            if values.size != 2 * group['number_of_entities_in_group']:
+                raise ValueError('an entity of a group in data-set #2429 has 2 values')
             group['entity_type_code'] = values[::2].copy()
             group['entity_tag'] = values[1::2].copy()
             dset['groups'].append(group) # dset is a dictionary, but 'groups' is a list

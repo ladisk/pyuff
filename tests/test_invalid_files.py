@@ -90,3 +90,32 @@ def test_2414_values_given_as_an_array(file_name, key, tmp_path):
     with_array = dict(dset)
     with_array[key] = np.array(rows)
     assert _write(tmp_path / 'array.uff', with_array) == as_list
+
+
+def _corrupt_body_line(set_type, tmp_path, pattern, replace):
+    """The first data-set of the type with `replace` applied to its last data line that matches `pattern`."""
+    path, start, end = _DATASETS[set_type]
+    lines = path.read_bytes()[start:end + 1].rstrip().split(b'\n')
+    k = max(i for i, line in enumerate(lines) if i > 1 and re.search(pattern, line))
+    lines[k] = replace(lines[k])
+    corrupted = tmp_path / 'corrupted.uff'
+    corrupted.write_bytes(b'\n'.join(lines) + b'\n    -1\n')
+    return pyuff.UFF(corrupted)
+
+
+@pytest.mark.parametrize('set_type', [2429, 2467])
+@pytest.mark.parametrize('sign', [b'-', b'+'])
+def test_a_lone_sign_in_the_data_gives_an_error(set_type, sign, tmp_path):
+    """A one-digit field replaced by a lone sign is not joined to the next value."""
+    # the last field of the line has one digit
+    uff = _corrupt_body_line(set_type, tmp_path, rb'(?<=\s)\d$', lambda line: line[:-1] + sign)
+    with pytest.raises(Exception):
+        uff.read_datasets(0)
+
+
+@pytest.mark.parametrize('set_type', [15, 2411, 2429, 2467])
+def test_a_missing_value_gives_an_error(set_type, tmp_path):
+    """A data line without its last value: the values are not shifted to the next fields."""
+    uff = _corrupt_body_line(set_type, tmp_path, rb'\d', lambda line: line.rsplit(None, 1)[0])
+    with pytest.raises(Exception):
+        uff.read_datasets(0)

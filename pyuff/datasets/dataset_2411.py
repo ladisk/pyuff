@@ -52,6 +52,8 @@ def _extract2411(dataset_data):
         if 'D' in body or 'd' in body:
             body = body.replace('D', 'E').replace('d', 'E')
         values = _fromstring(body)
+        if values.size % 7:
+            raise ValueError('a record of data-set #2411 has 7 values')
         dset['node_nums'] = values[::7].copy()
         dset['def_cs'] = values[1::7].copy()
         dset['disp_cs'] = values[2::7].copy()

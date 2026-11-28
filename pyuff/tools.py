@@ -134,7 +134,10 @@ def _check_float(value, name):
 
 
 # NumPy < 2.3 stops at non-numeric text in np.fromstring(..., sep=' ') with
-# only a DeprecationWarning instead of raising ValueError.
+# only a DeprecationWarning instead of raising ValueError. np.fromstring also
+# reads hexadecimal numbers (0x10 is 16), so text with an x is not accepted,
+# and it joins a lone sign to the next value ('- 5' is -5), so the readers
+# check the number of values; a lone sign at the end is read as 0 for integers.
 try:
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', DeprecationWarning)
@@ -149,7 +152,8 @@ def _fromstring(text, dtype=float):
     """Parses whitespace-separated numbers, raising ValueError on invalid text."""
     if not text or text.isspace():
         return np.empty(0, dtype=dtype)
-    if 'x' in text or 'X' in text:
+    end = text[-100:].rstrip() or text.rstrip()
+    if 'x' in text or 'X' in text or end[-1] in '+-':
         raise ValueError('invalid numeric text')
     if _FROMSTRING_STRICT:
         return np.fromstring(text, dtype=dtype, sep=' ')

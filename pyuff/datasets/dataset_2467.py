@@ -115,6 +115,8 @@ def _extract2467(dataset_data):
         group.update(_parse_header_line(split_data[lineIndex + 1], 1, [40], [1], ['group_name']))
         indexLastLineForGroup = math.ceil(group['number_of_entities_in_group'] / 2) + lineIndex + 2
         values = _fromstring(' '.join(split_data[lineIndex + 2:indexLastLineForGroup]), dtype=int)
+        if values.size != 4 * group['number_of_entities_in_group']:
+            raise ValueError('an entity of a group in data-set #2467 has 4 values')
         group['entity_type_code'] = values[::4].copy()
         group['entity_tag'] = values[1::4].copy()
         group['entity_node_leaf_id'] = values[2::4].copy()

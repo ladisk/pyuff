@@ -63,6 +63,8 @@ def _extract15(dataset_data):
         # Body
         body = ' '.join(dataset_data.splitlines()[2:])
         values = _fromstring(body)
+        if values.size % 7:
+            raise ValueError('a record of data-set #15 has 7 values')
 
         dset['node_nums'] = values[::7].tolist()
         dset['def_cs'] = values[1::7].tolist()
