@@ -468,20 +468,21 @@ def test_roundtrip_all_datasets(uff_path, tmp_path):
             _assert_roundtrip_close(a, b, ctx, skip_keys=skip_keys, force_double=force_double)
 
 
+@pytest.mark.parametrize('line_end', [b'\r\n', b'\r'], ids=['CRLF', 'CR'])
 @pytest.mark.parametrize(
     'uff_path',
     [p for p in DATA_UFF_FILES if not any(pyuff.UFF(p).get_dataset_formats())],
     ids=lambda p: p.name,
 )
-def test_crlf_line_endings_all_ascii_files(uff_path, tmp_path):
-    """Every ASCII data/*.uff file reads bit-for-bit identically with CRLF line endings."""
+def test_crlf_line_endings_all_ascii_files(uff_path, line_end, tmp_path):
+    """Every ASCII data/*.uff file reads bit-for-bit identically with CRLF and CR line endings."""
     orig = _as_list(pyuff.UFF(uff_path).read_datasets())
-    raw = uff_path.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    raw = uff_path.read_bytes().replace(b'\r\n', b'\n').replace(b'\n', line_end)
     crlf_path = tmp_path / uff_path.name
     crlf_path.write_bytes(raw)
 
     crlf_dsets = _as_list(pyuff.UFF(crlf_path).read_datasets())
-    _assert_exact(crlf_dsets, orig, f'CRLF {uff_path.name}')
+    _assert_exact(crlf_dsets, orig, f'{line_end!r} {uff_path.name}')
 
 
 def test_all_datasets_sample_exact_data():
