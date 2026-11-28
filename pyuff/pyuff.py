@@ -104,10 +104,8 @@ def _find_dataset_tags(data):
                 (ind + 80 < data_len and data[end:ind + 80] == _BLANKS_74)):
             continue
         if not (in_dataset and binary):
-            # the tag begins the line (the search for CR is limited to the line)
-            last_lf = data.rfind(b'\n', 0, ind)
-            line_start = max(last_lf, data.rfind(b'\r', last_lf + 1, ind)) + 1
-            if ind != line_start:
+            # the tag begins the line
+            if ind != 0 and data[ind - 1] not in (10, 13):
                 continue
         if in_dataset:
             in_dataset = False
@@ -493,10 +491,18 @@ class UFF:
             si = self._dataset_ind[n][0]  # start offset
             ei = self._dataset_ind[n][1]  # end offset
             fh.seek(si)
+            size = ei - si + 1
             if set_type == 58:
-                dataset_data = fh.read(ei - si + 1)  # decoding is handled later in _extract58
+                if header_only and size > 8192:
+                    # the 13-line header fits well within 8 kB; fall back to full read if longer
+                    dataset_data = fh.read(8192)
+                    if len(dataset_data.splitlines()) <= 13:
+                        fh.seek(si)
+                        dataset_data = fh.read(size)
+                else:
+                    dataset_data = fh.read(size)  # decoding is handled later in _extract58
             else:
-                dataset_data = fh.read(ei - si + 1).decode('utf-8', errors='replace')
+                dataset_data = fh.read(size).decode('utf-8', errors='replace')
         except:
             raise Exception('Error reading data-set #: ' + str(int(n)))
         finally:
@@ -557,15 +563,16 @@ class UFF:
         except:
             raise Exception("Data-set's dictionary is missing the required 'type' key")
         # handle nan or inf
-        if 'data' in dset.keys():
+        if 'data' in dset:
             data = np.asarray(dset['data'])
             if np.issubdtype(data.dtype, np.inexact):
-                n_not_finite = np.count_nonzero(~np.isfinite(data))
+                n_not_finite = data.size - np.count_nonzero(np.isfinite(data))
                 if n_not_finite:
                     warnings.warn('Data-set %s: %i of %i data values are NaN or infinite; '
                                   'NaN is written as 0 and infinity as the largest finite '
                                   'float.' % (set_type, n_not_finite, data.size), stacklevel=3)
-            dset['data'] = np.nan_to_num(dset['data'])
+                    data = np.nan_to_num(data)
+            dset['data'] = data
         writer = _WRITERS.get(set_type)
         if writer is _write58:
             _write58(fh, dset, mode, force_double=force_double)

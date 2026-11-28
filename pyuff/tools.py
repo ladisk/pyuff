@@ -1,3 +1,4 @@
+import itertools
 import pyuff
 import numpy as np
 import warnings
@@ -13,9 +14,9 @@ def _opt_fields(dict, fields_dict):
     :param fields_dict: dictionary with default values
     """
 
-    for key in fields_dict:
+    for key, value in fields_dict.items():
         if dict.get(key) is None:
-            dict.update({key: fields_dict[key]})
+            dict[key] = value
     return dict
 
 def _parse_header_line(line, min_values, widths, types, names):
@@ -36,53 +37,25 @@ def _parse_header_line(line, min_values, widths, types, names):
     :param types: field types 1=string, 2=int, 3=float, -1=ignore the field
     :param names: a list of key (field) names
     """
-    fields = {}
-    n_fields_req = len(names)
-    fields_from_line = []
-    fields_out = {}
-
-    # Extend the line if shorter than 80 chars
-    ll = len(line)
-    if ll < 80:
-        line = line + ' ' * (80 - ll)
-    # Parse the line for fields
-    si = 0
-    for n in range(0, len(widths)):
-        fields_from_line.append(line[si:si + widths[n]].strip())
-        si += widths[n]
-    # Check for the number of fields,...
-    n_fields = len(fields_from_line)
-    if (n_fields_req < n_fields) or (min_values > n_fields):
+    n_fields = len(widths)
+    if len(names) < n_fields or min_values > n_fields:
         raise Exception('Error parsing header section; too many or to less' + \
                             'fields found')
-    # Mandatory fields
-    for key, n in zip(names[:min_values], range(0, min_values)):
-        if types[n] == -1:
-            pass
-        elif types[n] == 1:
-            fields_out.update({key: fields_from_line[n]})
-        elif types[n] == 2:
-            fields_out.update({key: int(fields_from_line[n])})
-        else:
-            fields_out.update({key: float(fields_from_line[n])})
-    # Optional fields
-    for key, n in zip(names[min_values:n_fields], range(min_values, n_fields)):
-        try:
-            if types[n] == -1:
-                pass
-            elif types[n] == 1:
-                fields_out.update({key: fields_from_line[n]})
-            elif types[n] == 2:
-                fields_out.update({key: int(fields_from_line[n])})
+    fields_out = {}
+    si = 0
+    for n, (w, t, key) in enumerate(zip(widths, types, names)):
+        if t != -1:
+            token = line[si:si + w].strip()
+            if t == 1:
+                fields_out[key] = token
+            elif n < min_values:
+                fields_out[key] = int(token) if t == 2 else float(token)
             else:
-                fields_out.update({key: float(fields_from_line[n])})
-        except ValueError:
-            if types[n] == 1:
-                fields_out.update({key: ''})
-            elif types[n] == 2:
-                fields_out.update({key: 0})
-            else:
-                fields_out.update({key: 0.0})
+                try:
+                    fields_out[key] = int(token) if t == 2 else float(token)
+                except ValueError:
+                    fields_out[key] = 0 if t == 2 else 0.0
+        si += w
     return fields_out
 
 def _write_record(fh, values, formats, multiline=False, fstring=True):
@@ -139,12 +112,62 @@ def _fit_string(value, width, field, set_type):
     return value
 
 def check_dict_for_none(dataset):
-    dataset1 = {}
-    for k, v in dataset.items():
-        if v is not None:
-            dataset1[k] = v
+    return {k: v for k, v in dataset.items() if v is not None}
 
-    return dataset1
+
+def _check_int(value, name):
+    """Raises TypeError if value is given and not an integer or integer array."""
+    if value is None or type(value) is int or isinstance(value, np.integer):
+        return
+    if isinstance(value, (list, tuple)) and value and all(type(v) is int for v in value):
+        return
+    if np.asarray(value).dtype != int:
+        raise TypeError('%s must be integer' % name)
+
+
+def _check_float(value, name):
+    """Raises TypeError if value is given and not a float or float array."""
+    if value is None or type(value) is float or isinstance(value, np.floating):
+        return
+    if np.asarray(value).dtype != float:
+        raise TypeError('%s must be float' % name)
+
+
+# NumPy < 2.3 stops at non-numeric text in np.fromstring(..., sep=' ') with
+# only a DeprecationWarning instead of raising ValueError.
+try:
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', DeprecationWarning)
+        np.fromstring('x', sep=' ')
+except ValueError:
+    _FROMSTRING_STRICT = True
+else:
+    _FROMSTRING_STRICT = False
+
+
+def _fromstring(text, dtype=float):
+    """Parses whitespace-separated numbers, raising ValueError on invalid text."""
+    if not text or text.isspace():
+        return np.empty(0, dtype=dtype)
+    if 'x' in text or 'X' in text:
+        raise ValueError('invalid numeric text')
+    if _FROMSTRING_STRICT:
+        return np.fromstring(text, dtype=dtype, sep=' ')
+    with warnings.catch_warnings():
+        warnings.filterwarnings('error', category=DeprecationWarning)
+        try:
+            return np.fromstring(text, dtype=dtype, sep=' ')
+        except DeprecationWarning as err:
+            raise ValueError(str(err)) from None
+
+
+def _format_rows(fmt, *columns):
+    """Formats rows from parallel columns using a single % formatting call."""
+    lists = [np.asarray(col).tolist() for col in columns]
+    n = min(len(col) for col in lists) if lists else 0
+    if not n:
+        return ''
+    return (fmt * n) % tuple(itertools.chain.from_iterable(zip(*lists)))
 
 
 def convert_dataset_2412_to_82(datasets):
