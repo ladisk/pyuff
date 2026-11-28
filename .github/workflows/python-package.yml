@@ -9,6 +9,11 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.13", "3.14", "3.15"]
+        numpy-version: ["latest"]
+        include:
+          # also the oldest NumPy for the oldest supported Python
+          - python-version: "3.13"
+            numpy-version: "2.1.*"
 
     steps:
       - uses: actions/checkout@v7
@@ -21,6 +26,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install flake8 pytest
           pip install .
+      - name: Install NumPy ${{ matrix.numpy-version }}
+        if: matrix.numpy-version != 'latest'
+        run: |
+          pip install "numpy==${{ matrix.numpy-version }}"
       - name: Lint with flake8
         run: |
           # stop the build if there are Python syntax errors or undefined names

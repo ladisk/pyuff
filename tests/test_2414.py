@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import sys, os
 my_path = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, my_path + '/../')
@@ -201,3 +202,42 @@ def test_write_read_2414_negative_values(tmp_path):
     for key, value in values.items():
         assert read[key] == value
     np.testing.assert_array_equal(read['x'], dset['x'])
+
+
+def test_read_write_2414_loc1_ragged(tmp_path):
+    # Nodes with differing numbers of values whose mean equals the first node's count (2, 3, 1)
+    dset = {
+        'type': 2414, 'analysis_dataset_label': 1, 'analysis_dataset_name': 'ragged',
+        'dataset_location': 1, 'id1': 'a', 'id2': 'b', 'id3': 'c', 'id4': 'd', 'id5': 'e',
+        'model_type': 1, 'analysis_type': 2, 'data_characteristic': 3, 'result_type': 8,
+        'data_type': 2, 'number_of_data_values_for_the_data_component': 3,
+        'node_nums': np.array([10, 20, 30]),
+        'data_at_node': [np.array([1.0, 2.0]), np.array([3.0, 4.0, 5.0]), np.array([6.0])],
+    }
+    fn = tmp_path / 'ragged.uff'
+    pyuff.UFF(fn).write_datasets(dset, mode='overwrite')
+    read = pyuff.UFF(fn).read_datasets(0)
+    np.testing.assert_array_equal(read['node_nums'], [10, 20, 30])
+    assert [len(row) for row in read['data_at_node']] == [2, 3, 1]
+    for orig, got in zip(dset['data_at_node'], read['data_at_node']):
+        np.testing.assert_array_equal(got, orig)
+
+
+@pytest.mark.parametrize('n_comp', [1, 2, 3])
+def test_write_read_2414_type5_components(tmp_path, n_comp):
+    base = pyuff.UFF('./data/DS2414_disp_file.uff').read_datasets(3)
+    dset = dict(base)
+    dset['number_of_data_values_for_the_data_component'] = n_comp
+    dset['node_nums'] = dset['node_nums'][:5]
+    dset['x'] = dset['x'][:5]
+    dset['y'] = dset['y'][:5]
+    dset['z'] = dset['z'][:5]
+    fn = tmp_path / f'comp_{n_comp}.uff'
+    pyuff.UFF(fn).write_datasets(dset, mode='overwrite')
+    read = pyuff.UFF(fn).read_datasets(0)
+    np.testing.assert_array_equal(read['node_nums'], dset['node_nums'])
+    np.testing.assert_array_equal(read['x'], dset['x'])
+    if n_comp >= 2:
+        np.testing.assert_array_equal(read['y'], dset['y'])
+    if n_comp >= 3:
+        np.testing.assert_array_equal(read['z'], dset['z'])
