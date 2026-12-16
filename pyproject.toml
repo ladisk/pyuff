@@ -39,6 +39,7 @@ dev = [
 
 [project.urls]
 homepage = "https://github.com/ladisk/pyuff"
+Ladisk = "https://www.ladisk.si/?what=incfl&flnm=software.php"
 documentation = "https://pyuff.readthedocs.io/en/latest/"
 source = "https://github.com/ladisk/pyuff"
 

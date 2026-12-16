@@ -13,6 +13,8 @@ imported by many experimental modal analysis, signal analysis and finite element
 pyuff reads a file into a list of Python dictionaries, one dictionary for each data-set, and writes
 such dictionaries back to a file. The numerical data are NumPy arrays.
 
+Developed at `Ladisk <https://www.ladisk.si>`_, the Laboratory for Dynamics of Machines and Structures, University of Ljubljana, Faculty of Mechanical Engineering. For research and industrial collaboration, see `Work with us <https://www.ladisk.si/?what=incfl&flnm=industry_en.php>`_; more open-source tools: `ladisk.si software <https://www.ladisk.si/?what=incfl&flnm=software.php>`_.
+
 Features
 --------
 
