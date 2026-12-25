@@ -93,8 +93,10 @@ def _extract18(dataset_data):
 
         # -- Get Record 31 and 32
         # ... these are the origins of cs defined in ref
-        line_data = ''.join(split_data[4::4])
-        rec_31 = [float(line_data[i * 13:(i + 1) * 13]) for i in range(int(len(line_data) / 13))]
+        # each line is read by its own 13 character fields, so that lines
+        # padded with blanks (to 80 columns, for example) are read as well
+        rec_31 = [float(line[i:i + 13]) for line in split_data[4::4]
+                  for i in range(0, len(line.rstrip()), 13)]
         dset['ref_o'] = np.vstack((np.array(rec_31[::6]),
                                     np.array(rec_31[1::6]),
                                     np.array(rec_31[2::6]))).transpose()
@@ -105,8 +107,8 @@ def _extract18(dataset_data):
                                         np.array(rec_31[5::6]))).transpose()
 
         # ... these are the points on the xz plane
-        line_data = ''.join(split_data[5::4])
-        rec_32 = [float(line_data[i * 13:(i + 1) * 13]) for i in range(int(len(line_data) / 13))]
+        rec_32 = [float(line[i:i + 13]) for line in split_data[5::4]
+                  for i in range(0, len(line.rstrip()), 13)]
         dset['xz_point'] = np.vstack((np.array(rec_32[::3]),
                                         np.array(rec_32[1::3]),
                                         np.array(rec_32[2::3]))).transpose()

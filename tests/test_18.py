@@ -52,6 +52,25 @@ def test_read_18():
     assert len(dset['cs_num']) == 36
 
 
+def test_read_18_lines_padded_with_blanks(tmp_path):
+    """Lines padded with blanks to 80 columns are read like the short ones."""
+    with open('./data/TestLab 161 164 18 15 82.uff') as fh:
+        lines = fh.read().splitlines()
+    padded = tmp_path / 'padded.uff'
+    padded.write_text('\n'.join(line.ljust(80) for line in lines) + '\n')
+
+    def read_18(path):
+        sets = pyuff.UFF(str(path)).read_datasets()
+        return [s for s in sets if s['type'] == 18][0]
+
+    expected = read_18('./data/TestLab 161 164 18 15 82.uff')
+    dset = read_18(padded)
+
+    assert dset['cs_name'] == expected['cs_name']
+    for key in ('cs_num', 'ref_o', 'x_point', 'xz_point'):
+        np.testing.assert_array_equal(dset[key], expected[key])
+
+
 def test_write_read_18():
     save_to_file = './data/temp18.uff'
     if os.path.exists(save_to_file):
