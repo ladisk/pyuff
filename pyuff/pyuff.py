@@ -107,6 +107,8 @@ def _find_dataset_tags(data):
             # the tag begins the line (the search for CR is limited to the line)
             last_lf = data.rfind(b'\n', 0, ind)
             line_start = max(last_lf, data.rfind(b'\r', last_lf + 1, ind)) + 1
+            if line_start == 0 and data.startswith(b'\xef\xbb\xbf'):
+                line_start = 3  # skip the UTF-8 byte order mark at the start of the file
             if ind != line_start:
                 continue
         if in_dataset:
