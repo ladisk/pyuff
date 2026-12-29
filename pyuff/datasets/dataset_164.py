@@ -163,19 +163,19 @@ def prepare_164(
     >>> pyuff.UFF('units.uff').write_datasets(units, mode='overwrite')
     """
 
-    if units_code not in np.arange(10) and units_code != None:
+    if units_code not in np.arange(10) and units_code is not None:
         raise ValueError('units code must be integer between 0 and 9')
-    if type(units_description) != str and units_description != None:
+    if type(units_description) != str and units_description is not None:
         raise TypeError('units_decription must be string')
     if temp_mode not in (1, 2, None):
         raise ValueError('temp_mode can be either 1 or 2')
-    if type(length) != float and length != None:
+    if type(length) != float and length is not None:
         raise TypeError('length must be float')
-    if type(force) != float and force != None:
+    if type(force) != float and force is not None:
         raise TypeError('force must be float')
-    if type(temp) != float and temp != None:
+    if type(temp) != float and temp is not None:
         raise TypeError('temp must be float')
-    if type(temp_offset) != float and temp_offset != None:
+    if type(temp_offset) != float and temp_offset is not None:
         raise TypeError('temp_offset must be float')
 
     dataset={

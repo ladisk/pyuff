@@ -246,25 +246,25 @@ def prepare_2412(
     >>> elements = {'type': 2412, 21: [beam], 94: quads}
     >>> pyuff.UFF('elements.uff').write_datasets(elements, mode='overwrite')
     """
-    if np.array(element_nums).dtype != int and element_nums != None:
+    if np.array(element_nums).dtype != int and element_nums is not None:
         raise TypeError('element_nums must be integer')
-    if np.array(fe_descriptor).dtype != int and fe_descriptor != None:
+    if np.array(fe_descriptor).dtype != int and fe_descriptor is not None:
         raise TypeError('fe_descriptor must be integer')
-    if np.array(phys_table).dtype != int and phys_table != None:
+    if np.array(phys_table).dtype != int and phys_table is not None:
         raise TypeError('phys_table must be integer')
-    if np.array(mat_table).dtype != int and mat_table != None:
+    if np.array(mat_table).dtype != int and mat_table is not None:
         raise TypeError('mat_table must be integer')
-    if np.array(color).dtype != int and color != None:
+    if np.array(color).dtype != int and color is not None:
         raise TypeError('color must be integer')
-    if np.array(num_nodes).dtype != int and num_nodes != None:
+    if np.array(num_nodes).dtype != int and num_nodes is not None:
         raise TypeError('num_nodes must be integer')
-    if np.array(nodes_nums).dtype != int and nodes_nums != None:
+    if np.array(nodes_nums).dtype != int and nodes_nums is not None:
         raise TypeError('nodes_nums must be integer')
-    if np.array(beam_orientation).dtype != int and beam_orientation != None:
+    if np.array(beam_orientation).dtype != int and beam_orientation is not None:
         raise TypeError('beam_orientation must be integer')
-    if np.array(beam_foreend_cross).dtype != int and beam_foreend_cross != None:
+    if np.array(beam_foreend_cross).dtype != int and beam_foreend_cross is not None:
         raise TypeError('beam_foreend_cross must be integer')
-    if np.array(beam_aftend_cross).dtype != int and beam_aftend_cross != None:
+    if np.array(beam_aftend_cross).dtype != int and beam_aftend_cross is not None:
         raise TypeError('beam_aftend_cross must be integer')
 
 

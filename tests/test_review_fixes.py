@@ -122,3 +122,27 @@ def test_prepare_58_single_precision_data(tmp_path):
     np.testing.assert_allclose(read['data'], data)
     with pytest.raises(TypeError):
         pyuff.prepare_58(data=np.arange(3))
+
+
+@pytest.mark.parametrize('prepare, field', [
+    (pyuff.prepare_15, 'node_nums'),
+    (pyuff.prepare_151, 'model_name'),
+    (pyuff.prepare_164, 'length'),
+    (pyuff.prepare_2400, 'model_uid'),
+    (pyuff.prepare_2411, 'node_nums'),
+    (pyuff.prepare_2412, 'element_nums'),
+    (pyuff.prepare_2414, 'node_nums'),
+    (pyuff.prepare_2420, 'Part_UID'),
+    (pyuff.prepare_55, 'id1'),
+    (pyuff.prepare_58, 'rsp_node'),
+    (pyuff.prepare_82, 'nodes'),
+])
+def test_array_of_the_wrong_type_raises_type_error(prepare, field):
+    # 'field != None' on an array raised ValueError (truth value is ambiguous)
+    with pytest.raises(TypeError, match=field):
+        prepare(**{field: np.array([1.5j, 2.5j])})
+
+
+def test_2400_status_mask_can_be_an_array():
+    mask = np.arange(32)
+    assert pyuff.prepare_2400(status_mask=mask)['status_mask'] is mask

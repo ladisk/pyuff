@@ -179,31 +179,31 @@ def prepare_2400(
     ...     time='12:00:00')
     >>> pyuff.UFF('model_header.uff').write_datasets(header, mode='overwrite')
     """
-    if np.array(model_uid).dtype != int and model_uid != None:
+    if np.array(model_uid).dtype != int and model_uid is not None:
         raise TypeError('model_uid must be integer')
-    if np.array(entity_type).dtype != int and entity_type != None:
+    if np.array(entity_type).dtype != int and entity_type is not None:
         raise TypeError('entity_type must be integer')
-    if np.array(entity_subtype).dtype != int and entity_subtype != None:
+    if np.array(entity_subtype).dtype != int and entity_subtype is not None:
         raise TypeError('entity_subtype must be integer')
-    if np.array(version_number).dtype != int and version_number != None:
+    if np.array(version_number).dtype != int and version_number is not None:
         raise TypeError('version_number must be integer')
-    if type(entity_name) != str and entity_name != None:
+    if type(entity_name) != str and entity_name is not None:
         raise TypeError('entity_name must be string')
-    if type(part_number) != str and part_number != None:
+    if type(part_number) != str and part_number is not None:
         raise TypeError('part_number must be string')
-    if status_mask != None and (not hasattr(status_mask, '__len__') or len(status_mask) != 32):
+    if status_mask is not None and (not hasattr(status_mask, '__len__') or len(status_mask) != 32):
         raise ValueError('status_mask must be a list of 32 integers')
-    if type(date) != str and date != None:
+    if type(date) != str and date is not None:
         raise TypeError('date must be string')
-    if type(time) != str and time != None:
+    if type(time) != str and time is not None:
         raise TypeError('time must be string')
-    if np.array(idm_version_id).dtype != int and idm_version_id != None:
+    if np.array(idm_version_id).dtype != int and idm_version_id is not None:
         raise TypeError('idm_version_id must be integer')
-    if np.array(idm_item_id).dtype != int and idm_item_id != None:
+    if np.array(idm_item_id).dtype != int and idm_item_id is not None:
         raise TypeError('idm_item_id must be integer')
-    if np.array(primary_parent_uid).dtype != int and primary_parent_uid != None:
+    if np.array(primary_parent_uid).dtype != int and primary_parent_uid is not None:
         raise TypeError('primary_parent_uid must be integer')
-    if np.array(optimization_switches).dtype != int and optimization_switches != None:
+    if np.array(optimization_switches).dtype != int and optimization_switches is not None:
         raise TypeError('optimization_switches must be integer')
 
     dataset = {

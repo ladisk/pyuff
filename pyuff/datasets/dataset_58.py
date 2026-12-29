@@ -1542,95 +1542,95 @@ def prepare_58(
 
     if binary not in (0, 1, None):
         raise ValueError('binary can be 0 or 1')
-    if type(id1) != str and id1 != None:
+    if type(id1) != str and id1 is not None:
         raise TypeError('id1 must be string.')
-    if type(id2) != str and id2 != None:
+    if type(id2) != str and id2 is not None:
         raise TypeError('id2 must be string.')
-    if type(id3) != str and id3 != None:
+    if type(id3) != str and id3 is not None:
         raise TypeError('id3 must be string.')
-    if type(id4) != str and id4 != None:
+    if type(id4) != str and id4 is not None:
         raise TypeError('id4 must be string.')
-    if type(id5) != str and id5 != None:
+    if type(id5) != str and id5 is not None:
         raise TypeError('id5 must be string.')
     
-    if func_type not in np.arange(28) and func_type != None:
+    if func_type not in np.arange(28) and func_type is not None:
         raise ValueError('func_type must be integer between 0 and 27')
-    if np.array(ver_num).dtype != int and ver_num != None:
+    if np.array(ver_num).dtype != int and ver_num is not None:
         raise TypeError('ver_num must be integer')
-    if np.array(load_case_id).dtype != int and load_case_id != None:
+    if np.array(load_case_id).dtype != int and load_case_id is not None:
         raise TypeError('load_case_id must be integer')
-    if type(rsp_ent_name) != str and rsp_ent_name != None:
+    if type(rsp_ent_name) != str and rsp_ent_name is not None:
         raise TypeError('rsp_ent_name must be string')
-    if np.array(rsp_node).dtype != int and rsp_node != None:
+    if np.array(rsp_node).dtype != int and rsp_node is not None:
         raise TypeError('rsp_node must be integer')
-    if rsp_dir not in np.arange(-6,7) and rsp_dir != None:
+    if rsp_dir not in np.arange(-6,7) and rsp_dir is not None:
         raise ValueError('rsp_dir must be integer between -6 and 6')
-    if type(ref_ent_name) != str and ref_ent_name != None:
+    if type(ref_ent_name) != str and ref_ent_name is not None:
         raise TypeError('rsp_ent_name must be string')
-    if np.array(ref_node).dtype != int and ref_node != None:
+    if np.array(ref_node).dtype != int and ref_node is not None:
         raise TypeError('ref_node must be int')
-    if ref_dir not in np.arange(-6,7) and ref_dir != None:
+    if ref_dir not in np.arange(-6,7) and ref_dir is not None:
         raise ValueError('ref_dir must be integer between -6 and 6')
     
     if ord_data_type not in (2, 4, 5, 6, None):
         raise ValueError('ord_data_type can be: 2,4,5,6')
-    if np.array(num_pts).dtype != int and num_pts != None:
+    if np.array(num_pts).dtype != int and num_pts is not None:
         raise TypeError('num_pts must be integer')
     if abscissa_spacing not in (0, 1, None):
         raise ValueError('abscissa_spacing can be 0:uneven, 1:even')
-    if np.array(abscissa_min).dtype != float and abscissa_min != None:
+    if np.array(abscissa_min).dtype != float and abscissa_min is not None:
         raise TypeError('abscissa_min must be float')
-    if np.array(abscissa_inc).dtype != float and abscissa_inc != None:
+    if np.array(abscissa_inc).dtype != float and abscissa_inc is not None:
         raise TypeError('abscissa_inc must be float')
-    if np.array(z_axis_value).dtype != float and z_axis_value != None:
+    if np.array(z_axis_value).dtype != float and z_axis_value is not None:
         raise TypeError('z_axis_value must be float')
     
-    if abscissa_spec_data_type not in np.arange(21) and abscissa_spec_data_type != None:
+    if abscissa_spec_data_type not in np.arange(21) and abscissa_spec_data_type is not None:
         raise ValueError('abscissa_spec_data_type must be integer between 0 nd 21')
-    if np.array(abscissa_len_unit_exp).dtype != int and abscissa_len_unit_exp != None:
+    if np.array(abscissa_len_unit_exp).dtype != int and abscissa_len_unit_exp is not None:
         raise TypeError('abscissa_len_unit_exp must be integer')
-    if np.array(abscissa_force_unit_exp).dtype != int and abscissa_force_unit_exp != None:
+    if np.array(abscissa_force_unit_exp).dtype != int and abscissa_force_unit_exp is not None:
         raise TypeError('abscissa_force_unit_exp must be integer')
-    if np.array(abscissa_temp_unit_exp).dtype != int and abscissa_temp_unit_exp != None:
+    if np.array(abscissa_temp_unit_exp).dtype != int and abscissa_temp_unit_exp is not None:
         raise TypeError('abscissa_temp_unit_exp must be integer')
-    if type(abscissa_axis_units_lab) != str and abscissa_axis_units_lab != None:
+    if type(abscissa_axis_units_lab) != str and abscissa_axis_units_lab is not None:
         raise TypeError('abscissa_axis_units_lab must be string')
 
-    if ordinate_spec_data_type not in np.arange(21) and ordinate_spec_data_type != None:
+    if ordinate_spec_data_type not in np.arange(21) and ordinate_spec_data_type is not None:
         raise ValueError('ordinate_spec_data_type must be integer between 0 nd 21')
-    if np.array(ordinate_len_unit_exp).dtype != int and ordinate_len_unit_exp != None:
+    if np.array(ordinate_len_unit_exp).dtype != int and ordinate_len_unit_exp is not None:
         raise TypeError('ordinate_len_unit_exp must be integer')
-    if np.array(ordinate_force_unit_exp).dtype != int and ordinate_force_unit_exp != None:
+    if np.array(ordinate_force_unit_exp).dtype != int and ordinate_force_unit_exp is not None:
         raise TypeError('ordinate_force_unit_exp must be integer')
-    if np.array(ordinate_temp_unit_exp).dtype != int and ordinate_temp_unit_exp != None:
+    if np.array(ordinate_temp_unit_exp).dtype != int and ordinate_temp_unit_exp is not None:
         raise TypeError('ordinate_temp_unit_exp must be integer')
-    if type(ordinate_axis_units_lab) != str and ordinate_axis_units_lab != None:
+    if type(ordinate_axis_units_lab) != str and ordinate_axis_units_lab is not None:
         raise TypeError('ordinate_axis_units_lab must be string')
 
-    if orddenom_spec_data_type not in np.arange(21) and orddenom_spec_data_type != None:
+    if orddenom_spec_data_type not in np.arange(21) and orddenom_spec_data_type is not None:
         raise ValueError('orddenom_spec_data_type must be integer between 0 nd 21')
-    if np.array(orddenom_len_unit_exp).dtype != int and orddenom_len_unit_exp != None:
+    if np.array(orddenom_len_unit_exp).dtype != int and orddenom_len_unit_exp is not None:
         raise TypeError('orddenom_len_unit_exp must be integer')
-    if np.array(orddenom_force_unit_exp).dtype != int and orddenom_force_unit_exp != None:
+    if np.array(orddenom_force_unit_exp).dtype != int and orddenom_force_unit_exp is not None:
         raise TypeError('orddenom_force_unit_exp must be integer')
-    if np.array(orddenom_temp_unit_exp).dtype != int and orddenom_temp_unit_exp != None:
+    if np.array(orddenom_temp_unit_exp).dtype != int and orddenom_temp_unit_exp is not None:
         raise TypeError('orddenom_temp_unit_exp must be integer')
-    if type(orddenom_axis_units_lab) != str and orddenom_axis_units_lab != None:
+    if type(orddenom_axis_units_lab) != str and orddenom_axis_units_lab is not None:
         raise TypeError('orddenom_axis_units_lab must be string')
 
-    if z_axis_spec_data_type not in np.arange(21) and z_axis_spec_data_type != None:
+    if z_axis_spec_data_type not in np.arange(21) and z_axis_spec_data_type is not None:
         raise ValueError('z_axis_spec_data_type must be integer between 0 nd 21')
-    if np.array(z_axis_len_unit_exp).dtype != int and z_axis_len_unit_exp != None:
+    if np.array(z_axis_len_unit_exp).dtype != int and z_axis_len_unit_exp is not None:
         raise TypeError('z_axis_len_unit_exp must be integer')
-    if np.array(z_axis_force_unit_exp).dtype != int and z_axis_force_unit_exp != None:
+    if np.array(z_axis_force_unit_exp).dtype != int and z_axis_force_unit_exp is not None:
         raise TypeError('z_axis_force_unit_exp must be integer')
-    if np.array(z_axis_temp_unit_exp).dtype != int and z_axis_temp_unit_exp != None:
+    if np.array(z_axis_temp_unit_exp).dtype != int and z_axis_temp_unit_exp is not None:
         raise TypeError('z_axis_temp_unit_exp must be integer')
-    if type(z_axis_axis_units_lab) != str and z_axis_axis_units_lab != None:
+    if type(z_axis_axis_units_lab) != str and z_axis_axis_units_lab is not None:
         raise TypeError('z_axis_axis_units_lab must be string')
     
     # float or complex data of any precision (e.g. float32 for single precision);
-    # 'data != None' compared arrays element by element and raised ValueError
+    # 'data is not None' compared arrays element by element and raised ValueError
     if data is not None and np.asarray(data).dtype.kind not in 'fc':
         raise TypeError('data must be float')
     
