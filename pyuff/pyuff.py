@@ -286,6 +286,11 @@ class UFF:
             True if the file was indexed, False if it does not exist.
         """
         self._refreshed = False
+        # the previous index does not apply, also if no data-sets are found now
+        self._dataset_ind = []
+        self._n_datasets = 0
+        self._dataset_types = np.array(())
+        self._dataset_formats = np.array(())
         if not self.file_exists():
             return False  # cannot read the file if it does not exist
         try:
