@@ -342,7 +342,7 @@ class UFF:
                 del dataset_ind
             except:
                 fh.close()
-                raise Exception('Error refreshing UFF file: ' + self._filename)
+                raise Exception('Error refreshing UFF file: ' + str(self._filename))
             else:
                 self._refreshed = True
                 fh.close()
@@ -378,10 +378,10 @@ class UFF:
         """
         dset = []
         if not self.file_exists():
-            raise Exception('Cannot read from a non-existing file: ' + self._filename)
+            raise Exception('Cannot read from a non-existing file: ' + str(self._filename))
         if not self._refreshed:
             if not self.refresh():
-                raise Exception('Cannot read from the file: ' + self._filename)
+                raise Exception('Cannot read from the file: ' + str(self._filename))
         if index is None:
             read_range = range(0, self._n_datasets)
         else:
@@ -454,7 +454,7 @@ class UFF:
             # newline='\n': the same file (LF line ends) on every platform
             fh = open(self._filename, open_mode, encoding='utf-8', newline='\n')
         except:
-            raise Exception('Cannot access the file: ' + self._filename + ' to write to.')
+            raise Exception('Cannot access the file: ' + str(self._filename) + ' to write to.')
         try:
             for ii in range(0, n_datasets):
                 # the first data-set of 'overwrite' starts the file, the others are added
@@ -481,10 +481,10 @@ class UFF:
         """
         if fh is None:
             if not self.file_exists():
-                raise Exception('Cannot read from a non-existing file: ' + self._filename)
+                raise Exception('Cannot read from a non-existing file: ' + str(self._filename))
         if not self._refreshed:
             if not self.refresh():
-                raise Exception('Cannot read from the file: ' + self._filename + '. The file cannot be refreshed.')
+                raise Exception('Cannot read from the file: ' + str(self._filename) + '. The file cannot be refreshed.')
         if (n > self._n_datasets - 1) or (n < 0):
             raise Exception('Cannot read data-set: ' + str(int(n)) +
                             '. Data-set number to high or to low.')
@@ -495,7 +495,7 @@ class UFF:
             try:
                 fh = open(self._filename, 'rb')
             except:
-                raise Exception('Cannot access the file: ' + self._filename + ' to read from.')
+                raise Exception('Cannot access the file: ' + str(self._filename) + ' to read from.')
         try:
             si = self._dataset_ind[n][0]  # start offset
             ei = self._dataset_ind[n][1]  # end offset
@@ -539,13 +539,13 @@ class UFF:
             try:
                 fh = open(self._filename, 'wt', encoding='utf-8', newline='\n')
             except:
-                raise Exception('Cannot access the file: ' + self._filename + ' to write to.')
+                raise Exception('Cannot access the file: ' + str(self._filename) + ' to write to.')
         elif mode.lower() == 'add':
             # add (append) mode
             try:
                 fh = open(self._filename, 'at', encoding='utf-8', newline='\n')
             except:
-                raise Exception('Cannot access the file: ' + self._filename + ' to write to.')
+                raise Exception('Cannot access the file: ' + str(self._filename) + ' to write to.')
         else:
             raise Exception('Unknown mode: ' + mode)
         try:
