@@ -198,21 +198,21 @@ def prepare_2420(
     #    uffwrite.write_datasets(dataset, mode='add')
     #dataset
 
-    if np.array(Part_UID).dtype != int and Part_UID != None:
+    if np.array(Part_UID).dtype != int and Part_UID is not None:
         raise TypeError('Part_UID must be integer')
-    if type(Part_Name) != str and Part_Name != None:
+    if type(Part_Name) != str and Part_Name is not None:
         raise TypeError('Part_Name must be str')
-    if np.array(CS_sys_labels).dtype != int and CS_sys_labels != None:
+    if np.array(CS_sys_labels).dtype != int and CS_sys_labels is not None:
         raise TypeError('CS_sys_labels must be integer')
     if type(CS_types) in (np.ndarray, list, tuple):
         for i in CS_types:
             if i not in (0, 1, 2):
                 raise ValueError('CS_types can be 0, 1, 2')
-    if np.array(CS_types).dtype != int and CS_types != None:
+    if np.array(CS_types).dtype != int and CS_types is not None:
         raise ValueError('CS_types can be 0, 1, 2')
-    if np.array(CS_colors).dtype != int and CS_colors != None:
+    if np.array(CS_colors).dtype != int and CS_colors is not None:
         raise TypeError('CS_colors must be integer')
-    if type(CS_names) not in (np.ndarray, list, str) and CS_names != None:
+    if type(CS_names) not in (np.ndarray, list, str) and CS_names is not None:
         raise TypeError('CS_names datatype must be str')
     if type(CS_names) == np.ndarray:
         for i in CS_names:
@@ -222,7 +222,7 @@ def prepare_2420(
         for i in CS_names:
             if type(i) != str: 
                 raise TypeError('CS_names datatype must be str')
-    if np.array(CS_matrices).dtype != float and CS_matrices != None:
+    if np.array(CS_matrices).dtype != float and CS_matrices is not None:
         raise TypeError('CS_matrices must be float')
 
     dataset={

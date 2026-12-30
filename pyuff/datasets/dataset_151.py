@@ -187,31 +187,31 @@ def prepare_151(
     ...     program='pyuff')
     >>> pyuff.UFF('beam_model.uff').write_datasets(header, mode='overwrite')
     """
-    if type(model_name) != str and model_name != None:
+    if type(model_name) != str and model_name is not None:
         raise TypeError('model_name must be string')
-    if type(description) != str and description != None:
+    if type(description) != str and description is not None:
         raise TypeError('description must be string')
-    if type(db_app) != str and db_app != None:
+    if type(db_app) != str and db_app is not None:
         raise TypeError('db_app must be string')
-    if type(date_db_created) != str and date_db_created != None:
+    if type(date_db_created) != str and date_db_created is not None:
         raise TypeError('date_db_created must be string')
-    if type(time_db_created) != str and time_db_created != None:
+    if type(time_db_created) != str and time_db_created is not None:
         raise TypeError('time_db_created must be string')
-    if np.array(version_db1).dtype != int and version_db1 != None:
+    if np.array(version_db1).dtype != int and version_db1 is not None:
         raise TypeError('version_db1 must be integer')
-    if np.array(version_db2).dtype != int and version_db2 != None:
+    if np.array(version_db2).dtype != int and version_db2 is not None:
         raise TypeError('version_db2 must be integer')
     if file_type not in (0, 1, 2, None):
         raise ValueError('file type can be 0:Universal, 1:Archive, 2:Other')
-    if type(date_db_saved) != str and date_db_saved != None:
+    if type(date_db_saved) != str and date_db_saved is not None:
         raise TypeError('date_db_saved must be string')
-    if type(time_db_saved) != str and time_db_saved != None:
+    if type(time_db_saved) != str and time_db_saved is not None:
         raise TypeError('time_db_saved must be string')
-    if type(program) != str and program != None:
+    if type(program) != str and program is not None:
         raise TypeError('program must be string')
-    if type(date_db_written) != str and date_db_written != None:
+    if type(date_db_written) != str and date_db_written is not None:
         raise TypeError('date_db_written must be string')
-    if type(time_db_written) != str and time_db_written != None:
+    if type(time_db_written) != str and time_db_written is not None:
         raise TypeError('time_db_written must be string')
 
 

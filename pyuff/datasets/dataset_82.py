@@ -145,15 +145,15 @@ def prepare_82(
     >>> pyuff.UFF('trace_lines.uff').write_datasets(line, mode='overwrite')
     """
 
-    if np.array(trace_num).dtype != int and trace_num != None:
+    if np.array(trace_num).dtype != int and trace_num is not None:
         raise TypeError('trace_num must be integer')
-    if np.array(n_nodes).dtype != int and n_nodes != None:
+    if np.array(n_nodes).dtype != int and n_nodes is not None:
         raise TypeError('n_nodes must be integer')
-    if np.array(color).dtype != int and color != None:
+    if np.array(color).dtype != int and color is not None:
         raise TypeError('color must be integer')
-    if type(id) != str and id != None:
+    if type(id) != str and id is not None:
         raise TypeError(('id must be string'))
-    if np.array(nodes).dtype != int and nodes != None:
+    if np.array(nodes).dtype != int and nodes is not None:
         raise TypeError('nodes must be integers')
     
 

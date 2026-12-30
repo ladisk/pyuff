@@ -732,15 +732,15 @@ def prepare_55(
     >>> pyuff.UFF('mode_shapes.uff').write_datasets(mode_shapes, mode='overwrite')
     """
 
-    if type(id1) != str and id1 != None:
+    if type(id1) != str and id1 is not None:
         raise TypeError('id1 must be string.')
-    if type(id2) != str and id2 != None:
+    if type(id2) != str and id2 is not None:
         raise TypeError('id2 must be string.')
-    if type(id3) != str and id3 != None:
+    if type(id3) != str and id3 is not None:
         raise TypeError('id3 must be string.')
-    if type(id4) != str and id4 != None:
+    if type(id4) != str and id4 is not None:
         raise TypeError('id4 must be string.')
-    if type(id5) != str and id5 != None:
+    if type(id5) != str and id5 is not None:
         raise TypeError('id5 must be string.')
     if model_type not in (0, 1, 2, 3, None):
         raise ValueError('model_type can be 0:Unknown, 1:Structural, 2:Heat Transfer, 3:Fluid Flow')
@@ -748,45 +748,45 @@ def prepare_55(
         raise ValueError('analysis_type: Currently only only normal mode (2), complex eigenvalue first order (displacement) (3), frequency response and (5) and complex eigenvalue second order (velocity) (7) are supported.')
     if data_ch not in (0, 1, 2, 3, 4, 5, None):
         raise ValueError('data_ch can be: 0,1,2,4,5')
-    if spec_data_type not in np.arange(19) and spec_data_type != None:
+    if spec_data_type not in np.arange(19) and spec_data_type is not None:
         raise ValueError('spec_data_type must be integer between 0 and 18')
     if data_type not in (2, 4, 5, 6, None):
         raise ValueError('data_type can be 2:Real, 4:Real double precision, 5:Complex or 6:Complex double precision')
-    if np.array(n_data_per_node).dtype != int and n_data_per_node != None:
+    if np.array(n_data_per_node).dtype != int and n_data_per_node is not None:
         raise TypeError('n_data_per_node must be integers')
-    if not np.issubdtype(np.array(r1).dtype, np.number) and r1 != None:
+    if not np.issubdtype(np.array(r1).dtype, np.number) and r1 is not None:
         raise TypeError('r1 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r2).dtype, np.number) and r2 != None:
+    if not np.issubdtype(np.array(r2).dtype, np.number) and r2 is not None:
         raise TypeError('r2 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r3).dtype, np.number) and r3 != None:
+    if not np.issubdtype(np.array(r3).dtype, np.number) and r3 is not None:
         raise TypeError('r3 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r4).dtype, np.number) and r4 != None:
+    if not np.issubdtype(np.array(r4).dtype, np.number) and r4 is not None:
         raise TypeError('r4 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r5).dtype, np.number) and r5 != None:
+    if not np.issubdtype(np.array(r5).dtype, np.number) and r5 is not None:
         raise TypeError('r5 must have numeric (float or complex) values')
-    if not np.issubdtype(np.array(r6).dtype, np.number) and r6 != None:
+    if not np.issubdtype(np.array(r6).dtype, np.number) and r6 is not None:
         raise TypeError('r6 must have numeric (float or complex) values')
-    if type(load_case) != int and load_case != None:
+    if type(load_case) != int and load_case is not None:
         raise TypeError('load_case must be integer')
-    if type(mode_n) != int and mode_n != None:
+    if type(mode_n) != int and mode_n is not None:
         raise TypeError('mode_n must be integer')
-    if np.array(mode_n).dtype != int and mode_n != None:
+    if np.array(mode_n).dtype != int and mode_n is not None:
         raise TypeError('r6 must be integer')
-    if np.array(freq).dtype != float and freq != None:
+    if np.array(freq).dtype != float and freq is not None:
         raise TypeError('freq must be float')
-    if type(modal_damp_vis) != float and modal_damp_vis != None:
+    if type(modal_damp_vis) != float and modal_damp_vis is not None:
         raise TypeError('modal_damp_vis must be float')
-    if type(modal_damp_his) != float and modal_damp_his != None:
+    if type(modal_damp_his) != float and modal_damp_his is not None:
         raise TypeError('modal_damp_his must be float')
-    if not np.issubdtype(np.array(eig).dtype, np.number) and eig != None:
+    if not np.issubdtype(np.array(eig).dtype, np.number) and eig is not None:
         raise TypeError('eig must be numeric (float or complex)')
-    if not np.issubdtype(np.array(modal_a).dtype, np.number) and modal_a != None:
+    if not np.issubdtype(np.array(modal_a).dtype, np.number) and modal_a is not None:
         raise TypeError('modal_a must be numeric (float or complex)')
-    if not np.issubdtype(np.array(modal_b).dtype, np.number) and modal_b != None:
+    if not np.issubdtype(np.array(modal_b).dtype, np.number) and modal_b is not None:
         raise TypeError('modal_b must be numeric (float or complex)')
-    if type(freq_step_n) != int and freq_step_n != None:
+    if type(freq_step_n) != int and freq_step_n is not None:
         raise TypeError('freq_step_n must be int')
-    if np.array(node_nums).dtype != int and node_nums != None:
+    if np.array(node_nums).dtype != int and node_nums is not None:
         raise TypeError('mode_nums must be int')
 
     dataset = {
